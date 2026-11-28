@@ -66,4 +66,11 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+
+    // 16 KB: datastore 1.1.7 (via shared_preferences_android e firebase-sessions)
+    // traz libdatastore_shared_counter.so com GNU_RELRO desalinhado (NDK r25c).
+    // 1.2.1 tem RELRO terminando em 0xC000. Remover quando o plugin já puxar >= 1.2.1.
+    constraints {
+        implementation("androidx.datastore:datastore-core-android:1.2.1")
+    }
 }
