@@ -12,7 +12,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 /// produtos não existirem na Play Console: `produtos()` devolve lista vazia e o
 /// sheet mostra o estado de erro com "Nada foi cobrado" (que é verdade — o fluxo
 /// nem começou). Nada aqui pode ser testado de ponta a ponta antes de
-/// `apoio_5`, `apoio_10` e `apoio_25` estarem publicados e da build estar
+/// os ids de [kProdutosApoio] estarem ativos e da build estar
 /// assinada com a chave de upload.
 ///
 /// Consumível, e não não-consumível, por uma razão de produto: apoiar de novo
@@ -40,7 +40,12 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 /// ─────────────────────────────────────────────────────────────────────────────
 
 /// Ids dos produtos na Play Console. Mudar aqui exige mudar lá.
-const List<String> kProdutosApoio = ['apoio_5', 'apoio_10', 'apoio_25'];
+const List<String> kProdutosApoio = [
+  'apoio_2',
+  'apoio_5',
+  'apoio_10',
+  'apoio_25',
+];
 
 /// Pré-selecionado no sheet. Se não vier da loja, cai no do meio da lista.
 const String kProdutoApoioPadrao = 'apoio_10';
@@ -267,11 +272,12 @@ class ApoioBilling {
     _idEmCurso = produto.id;
 
     try {
-      // autoConsume não basta (ver o cabeçalho, ponto 2), mas ligado cobre o
-      // caminho feliz sem uma ida extra ao Play.
+      // Desligado: quem consome é sempre [_entregar], para compra nova e
+      // restaurada (ver o cabeçalho, ponto 2). Ligado, o consumo rodava duas
+      // vezes e a segunda voltava ITEM_NOT_OWNED.
       final lancou = await _loja.buyConsumable(
         purchaseParam: PurchaseParam(productDetails: detalhes),
-        autoConsume: true,
+        autoConsume: false,
       );
       if (!lancou) {
         // `buyNonConsumable` devolve `billingResultWrapper.responseCode == ok`

@@ -42,6 +42,9 @@ class FakeLojaPlay implements InAppPurchase {
   /// Ids passados a `buyConsumable`.
   final List<String> lancadas = [];
 
+  /// Valor de `autoConsume` em cada lançamento.
+  final List<bool> consumoAutomatico = [];
+
   int restauracoes = 0;
 
   @override
@@ -61,6 +64,7 @@ class FakeLojaPlay implements InAppPurchase {
     bool autoConsume = true,
   }) async {
     lancadas.add(purchaseParam.productDetails.id);
+    consumoAutomatico.add(autoConsume);
     return lancamentoOk;
   }
 

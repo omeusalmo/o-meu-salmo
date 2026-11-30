@@ -204,6 +204,34 @@ void main() {
     expect(loja.reconhecidas, isEmpty);
   });
 
+  test('o consumo tem um caminho só: o plugin não consome por conta própria',
+      () async {
+    // Com os dois ligados o plugin consumia e `_entregar` consumia de novo, e a
+    // segunda chamada voltava ITEM_NOT_OWNED (visto na loja em 2026-11-30).
+    final produto = await ligado();
+    final compra = servico.comprar(produto);
+    await pumpEventQueue();
+
+    loja.emitir([
+      compraReal(produtoId: 'apoio_10', status: PurchaseStatus.purchased),
+    ]);
+
+    expect((await semPendurar(compra)).resultado, ResultadoApoio.concluido);
+    expect(loja.consumoAutomatico, [false]);
+    expect(consumo.tokens, ['token-1']);
+  });
+
+  test('apoio_2 é consumível como os outros', () async {
+    await ligado();
+
+    loja.emitir([
+      compraReal(produtoId: 'apoio_2', status: PurchaseStatus.purchased),
+    ]);
+    await pumpEventQueue();
+
+    expect(consumo.tokens, ['token-1']);
+  });
+
   // ── Bug 4 ──────────────────────────────────────────────────────────────────
   test('dispose não desliga o ouvinte: compra tardia é reconhecida e consumida',
       () async {

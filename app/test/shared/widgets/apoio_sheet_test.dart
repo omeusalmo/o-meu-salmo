@@ -148,7 +148,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(CopyApoio.apoioTitulo), findsOneWidget);
-      for (final preco in ['R\$ 5,00', 'R\$ 10,00', 'R\$ 25,00']) {
+      for (final preco in ['R\$ 2,00', 'R\$ 5,00', 'R\$ 10,00', 'R\$ 25,00']) {
         expect(find.text(preco), findsOneWidget);
       }
       // O rótulo do botão prova a origem do preço: se alguém hardcodear "R$ 10"
@@ -162,7 +162,7 @@ void main() {
       await _abrir(tester, comPergunta: false);
 
       final larguras = <double>{};
-      for (final preco in ['R\$ 5,00', 'R\$ 10,00', 'R\$ 25,00']) {
+      for (final preco in ['R\$ 2,00', 'R\$ 5,00', 'R\$ 10,00', 'R\$ 25,00']) {
         final alvo = find
             .ancestor(of: find.text(preco), matching: find.byType(InkWell))
             .first;

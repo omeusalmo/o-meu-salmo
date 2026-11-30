@@ -22,6 +22,7 @@ import 'package:salmos_app/core/apoio/loja_apoio.dart';
 class FakeCompraApoio implements CompraApoio {
   FakeCompraApoio({
     this.lista = const [
+      ProdutoApoio(id: 'apoio_2', precoFormatado: 'R\$ 2,00', precoBruto: 2),
       ProdutoApoio(id: 'apoio_5', precoFormatado: 'R\$ 5,00', precoBruto: 5),
       ProdutoApoio(id: 'apoio_10', precoFormatado: 'R\$ 10,00', precoBruto: 10),
       ProdutoApoio(id: 'apoio_25', precoFormatado: 'R\$ 25,00', precoBruto: 25),

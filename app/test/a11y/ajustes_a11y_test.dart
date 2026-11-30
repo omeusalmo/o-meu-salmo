@@ -185,6 +185,7 @@ void main() {
         'Enviar o app para alguém',
         'Agora não',
         // Cada valor da lista: o alvo é a linha inteira, não o texto do preço.
+        'R\$ 2,00',
         'R\$ 5,00',
         'R\$ 10,00',
         'R\$ 25,00',

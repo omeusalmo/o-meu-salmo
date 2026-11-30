@@ -2,7 +2,7 @@ import 'compra_service.dart';
 
 /// A loja tem produto de apoio para vender?
 ///
-/// Existe por um motivo de publicação: os produtos `apoio_5/10/25` só ficam
+/// Existe por um motivo de publicação: os produtos de apoio só ficam
 /// ativos na Play Console num momento que não é o do build. Enquanto não
 /// estiverem, toda entrada de apoio terminaria no estado de erro — e o Jeff não
 /// poderia publicar nenhuma atualização sem levar alguém a um beco.
