@@ -279,8 +279,9 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final text  = context.colorText;
 
+    // Rola: com teclado aberto e fonte grande o botão não caberia.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.sp8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -292,12 +293,27 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: AppTheme.sp2),
             Text(
-              'Tente uma emoção?',
+              'Você também pode escolher pelo que está sentindo.',
               textAlign: TextAlign.center,
               style: GoogleFonts.cormorant(
                 fontSize: 17,
                 fontStyle: FontStyle.italic,
                 color: context.colorText,
+              ),
+            ),
+            const SizedBox(height: AppTheme.sp3),
+            TextButton(
+              onPressed: () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                context.go('/colecoes');
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: context.colorAccentText,
+                minimumSize: const Size(48, 48),
+              ),
+              child: Text(
+                'Ver coleções',
+                style: AppTheme.emphasis14(context.colorAccentText),
               ),
             ),
           ],
