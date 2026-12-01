@@ -1,8 +1,10 @@
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/models/salmo.dart';
 import '../../data/models/colecao.dart';
 import '../../data/providers/onboarding_provider.dart';
+import '../../data/repositories/salmos_repository.dart';
 import '../../data/salmo_do_dia.dart';
 import '../constants/copy_emocao.dart';
 import '../constants/app_constants.dart';
@@ -16,8 +18,12 @@ import 'notification_service.dart';
 class AgendadorSalmoDiario {
   const AgendadorSalmoDiario._();
 
-  /// Reagenda a janela inteira. Chamado a cada abertura do app e sempre que o
-  /// usuário liga a notificação ou troca o horário.
+  /// Agendamento em curso. [reagendar] enfileira atrás dele: agendar cancela a
+  /// janela antes de recriar, e dois intercalados apagariam avisos um do outro.
+  static Future<void>? _fila;
+
+  /// Reagenda a janela inteira. Chamado a cada abertura e volta ao app, e
+  /// sempre que o usuário liga a notificação ou troca o horário.
   ///
   /// Sempre alimenta o widget. Da notificação, não agenda nada se estiver
   /// desligada, e cancela o que houver:
@@ -25,7 +31,24 @@ class AgendadorSalmoDiario {
   static Future<void> reagendar(
     List<Salmo> salmos, {
     required List<Colecao> colecoes,
-  }) async {
+  }) {
+    final anterior = _fila;
+    late final Future<void> esta;
+    esta = () async {
+      // O erro do anterior é de quem o chamou; aqui só se espera a vez.
+      await anterior?.catchError((_) {});
+      await _reagendarAgora(salmos, colecoes);
+    }()
+        .whenComplete(() {
+      if (identical(_fila, esta)) _fila = null;
+    });
+    return _fila = esta;
+  }
+
+  static Future<void> _reagendarAgora(
+    List<Salmo> salmos,
+    List<Colecao> colecoes,
+  ) async {
     if (salmos.isEmpty) return;
 
     final prefs = await SharedPreferences.getInstance();
@@ -54,6 +77,25 @@ class AgendadorSalmoDiario {
       agenda: agenda,
     );
   }
+
+  /// [reagendar] para quem não está numa tela (volta ao app, toque no aviso):
+  /// carrega o catálogo e nunca propaga erro.
+  static Future<void> reagendarDoCatalogo(
+      [SalmosRepository? repositorio]) async {
+    final repo = repositorio ?? SalmosRepository();
+    try {
+      await reagendar(await repo.getSalmos(),
+          colecoes: await repo.getColecoes());
+    } catch (e) {
+      debugPrint('[Notif] reagendamento falhou: $e');
+    }
+  }
+
+  /// Sem isto, quem mantém o app na memória por dias fica com a janela e o
+  /// widget parados na última abertura a frio.
+  static AppLifecycleListener ouvirRetomada([SalmosRepository? repositorio]) =>
+      AppLifecycleListener(
+          onResume: () => reagendarDoCatalogo(repositorio));
 
   /// A agenda dos próximos [NotificationService.horizonteDias] dias.
   ///

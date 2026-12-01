@@ -11,6 +11,7 @@ import 'core/analytics/analytics_service.dart';
 import 'core/apoio/apoio_service.dart';
 import 'core/apoio/compra_service.dart';
 import 'core/constants/app_constants.dart';
+import 'core/notifications/agendador.dart';
 import 'core/notifications/notification_service.dart';
 import 'core/firebase_options.dart';
 import 'core/navigation/app_router.dart';
@@ -91,7 +92,10 @@ void main() async {
   NotificationService.instance.onSelecionarRota = (rota) {
     registrarAbertura(rota);
     appRouter.go(rota);
+    AgendadorSalmoDiario.reagendarDoCatalogo();
   };
+  // Fica viva com o binding: não precisa guardar nem descartar.
+  AgendadorSalmoDiario.ouvirRetomada();
   // Widget com o app vivo. Morto, a splash consome (consumirRotaInicial).
   WidgetSalmo.ouvir(appRouter.go);
 
