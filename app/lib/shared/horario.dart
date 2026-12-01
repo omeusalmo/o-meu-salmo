@@ -14,4 +14,10 @@ Future<TimeOfDay?> escolherHorario(
       context: context,
       initialTime: TimeOfDay(hour: hora, minute: minuto),
       helpText: 'Horário do Salmo do dia',
+      // O app mostra 24 horas. Sem isto, em aparelho ajustado para 12 horas o
+      // mostrador pt-BR é de 24 mas o campo digitado recusa horas acima de 12.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
     );

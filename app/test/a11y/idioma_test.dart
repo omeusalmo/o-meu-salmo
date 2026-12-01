@@ -57,6 +57,24 @@ void main() {
         findsNothing);
 
     Navigator.of(t.element(find.byType(TimePickerDialog))).pop();
+    await t.pump(const Duration(milliseconds: 500));
+
+    // Digitando, 23:02 tem de valer mesmo em aparelho ajustado para 12 horas:
+    // o mostrador pt-BR é de 24, e o campo de texto recusava horas acima de 12.
+    t.view.devicePixelRatio = 1.0;
+    t.view.physicalSize = const Size(500, 1000);
+    addTearDown(t.view.reset);
+    TimeOfDay? escolhido;
+    escolherHorario(context, 7, 0).then((h) => escolhido = h);
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.byIcon(Icons.keyboard_outlined));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.enterText(find.byType(TextField).first, '23');
+    await t.enterText(find.byType(TextField).last, '02');
+    await t.tap(find.text('OK'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(escolhido, const TimeOfDay(hour: 23, minute: 2));
+
     // Esvazia o temporizador da splash.
     await t.pump(const Duration(seconds: 3));
     await t.pumpWidget(const SizedBox.shrink());
