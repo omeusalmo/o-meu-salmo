@@ -381,10 +381,11 @@ class _BodyState extends ConsumerState<_Body> {
 // Estado bloqueado — reflexão ainda não disponível
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _LockedReflexao extends StatelessWidget {
+class _LockedReflexao extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final muted = context.colorText;
+    final hoje = ref.watch(salmoDoDialProvider).value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,7 +403,7 @@ class _LockedReflexao extends StatelessWidget {
             const SizedBox(width: AppTheme.sp2),
             Expanded(
               child: Text(
-                'Esta reflexão se revela quando este Salmo for o seu Salmo do Dia.\nAbra o app amanhã — pode ser ele.',
+                'Esta reflexão se abre quando este for o seu Salmo do dia. A de hoje já está aberta para você.',
                 style: GoogleFonts.instrumentSans(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
@@ -417,18 +418,21 @@ class _LockedReflexao extends StatelessWidget {
         TextButton(
           onPressed: () {
             HapticFeedback.lightImpact();
-            context.go('/colecoes');
+            // Troca a tela em vez de empilhar: o player de áudio é um só, e
+            // voltar para a anterior mostraria o áudio da outra.
+            if (hoje == null) return context.go('/home');
+            context.pushReplacement('/salmos/${hoje.numero}');
           },
           style: TextButton.styleFrom(
             // Rótulo de 14px: acento de texto. Com o de preenchimento dava
             // ~4.2:1 no escuro.
             foregroundColor: context.colorAccentText,
             padding: EdgeInsets.zero,
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size(48, 48),
+            alignment: Alignment.centerLeft,
           ),
           child: Text(
-            'Explorar coleções',
+            'Ler o Salmo de hoje',
             style: AppTheme.emphasis14(context.colorAccentText),
           ),
         ),

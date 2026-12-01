@@ -99,6 +99,45 @@ void main() {
         containsAll(['23', '91']));
   });
 
+  testWidgets('trancada: o botão leva ao Salmo de hoje, já liberado',
+      (t) async {
+    final router = GoRouter(initialLocation: '/salmos/91', routes: [
+      GoRoute(
+        path: '/salmos/:numero',
+        builder: (_, state) => LeituraSalmoScreen(
+            numero: int.parse(state.pathParameters['numero']!)),
+      ),
+    ]);
+    final c = ProviderContainer(overrides: [
+      ...overridesPadrao(),
+      salmoDoDialProvider.overrideWith(
+          (_) => SalmosFixture.repo.getSalmoPorNumero(23)),
+    ]);
+    addTearDown(c.dispose);
+    t.view.devicePixelRatio = 1.0;
+    t.view.physicalSize = const Size(360, 6000);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(UncontrolledProviderScope(
+      container: c,
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await assentar(t);
+
+    expect(find.textContaining('amanhã'), findsNothing,
+        reason: 'não dá para prometer quando este Salmo volta');
+    expect(find.text('Explorar coleções'), findsNothing,
+        reason: 'as coleções também estão trancadas');
+    final botao = find.widgetWithText(TextButton, 'Ler o Salmo de hoje');
+    expect(t.getSize(botao).height, greaterThanOrEqualTo(48));
+
+    await t.tap(botao);
+    await assentar(t);
+
+    expect(find.textContaining('Salmo 23', findRichText: true), findsWidgets);
+    expect(find.text('Ler a reflexão'), findsOneWidget);
+    expect(trancada, findsNothing);
+  });
+
   testWidgets('entrar por outra aba, sem Home nem leitura, já grava',
       (t) async {
     final router = GoRouter(initialLocation: '/x', routes: [
