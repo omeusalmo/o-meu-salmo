@@ -34,15 +34,6 @@ class HomeScreen extends ConsumerWidget {
     final asyncSalmo = ref.watch(salmoDoDialProvider);
     final bg = context.colorBg;
 
-    // Desbloqueia a reflexão do Salmo do Dia automaticamente
-    ref.listen<AsyncValue<Salmo?>>(salmoDoDialProvider, (_, next) {
-      next.whenData((salmo) {
-        if (salmo != null) {
-          ref.read(unlockedPsalmsProvider.notifier).unlock(salmo.numero);
-        }
-      });
-    });
-
     return Scaffold(
       backgroundColor: bg,
       // O gatilho de avaliação e de apoio mora aqui: fora do AnimatedSwitcher,

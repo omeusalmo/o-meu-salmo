@@ -84,25 +84,33 @@ final salmoDoDialProvider = FutureProvider<Salmo?>((ref) async {
   ).salmo;
 });
 
-// Salmos cujas reflexões foram desbloqueadas (apareceram como Salmo do Dia).
+/// Salmos com a reflexão liberada: os que já foram Salmo do dia, mais o de
+/// hoje. É o ÚNICO ponto de desbloqueio, então vale por qualquer caminho
+/// (Home, notificação, widget, link), e quem lê o set já recebe o de hoje: não
+/// há quadro em que ele apareça trancado. Os outros salmos seguem trancados.
+///
+/// O MainShell mantém este provider ligado para a liberação ficar gravada mesmo
+/// sem a pessoa abrir a leitura.
 class UnlockedPsalmsNotifier extends AsyncNotifier<Set<int>> {
   @override
   Future<Set<int>> build() async {
+    final salmoDeHoje = ref.watch(salmoDoDialProvider.future);
+    Salmo? hoje;
+    try {
+      hoje = await salmoDeHoje;
+    } catch (_) {
+      // Sem o de hoje, o que já estava liberado continua valendo.
+    }
     final prefs = await SharedPreferences.getInstance();
     final stored = prefs.getStringList(AppConstants.prefUnlockedPsalms) ?? [];
-    return stored.map(int.tryParse).whereType<int>().toSet();
-  }
-
-  Future<void> unlock(int numero) async {
-    final current = await future;
-    if (current.contains(numero)) return;
-    final prefs = await SharedPreferences.getInstance();
-    final updated = {...current, numero};
-    await prefs.setStringList(
-      AppConstants.prefUnlockedPsalms,
-      updated.map((n) => n.toString()).toList(),
-    );
-    state = AsyncData(updated);
+    final liberados = stored.map(int.tryParse).whereType<int>().toSet();
+    if (hoje != null && liberados.add(hoje.numero)) {
+      await prefs.setStringList(
+        AppConstants.prefUnlockedPsalms,
+        liberados.map((n) => n.toString()).toList(),
+      );
+    }
+    return liberados;
   }
 }
 

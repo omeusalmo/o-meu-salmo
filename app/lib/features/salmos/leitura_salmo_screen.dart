@@ -264,8 +264,11 @@ class _BodyState extends ConsumerState<_Body> {
     final text    = context.colorText;
 
     final salmo = widget.salmo;
-    final unlocked = ref.watch(unlockedPsalmsProvider).value
-        ?.contains(salmo.numero) ?? false;
+    final liberadas = ref.watch(unlockedPsalmsProvider);
+    final unlocked = liberadas.value?.contains(salmo.numero) ?? false;
+    // Enquanto o set carrega (abertura, virada do dia), não se sabe se está
+    // trancada: mostrar o cadeado piscaria na cara de quem veio pelo aviso.
+    final decidindo = !unlocked && liberadas.isLoading;
     final hasReflexao = salmo.reflexao?.isNotEmpty == true;
 
     // Karaokê da narração: enquanto o áudio toca, o versículo ativo
@@ -352,7 +355,7 @@ class _BodyState extends ConsumerState<_Body> {
           ),
 
           // Reflexão
-          if (hasReflexao) ...[
+          if (hasReflexao && !decidindo) ...[
             const SizedBox(height: AppTheme.sp8),
             Container(
               decoration: BoxDecoration(

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/providers/salmos_providers.dart';
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   const MainShell({super.key, required this.navigationShell});
@@ -33,7 +35,10 @@ class MainShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Todo caminho de entrada passa por aqui: mantém a liberação da reflexão do
+    // Salmo do dia gravada (ver unlockedPsalmsProvider).
+    ref.listen(unlockedPsalmsProvider, (_, __) {});
     final bg     = context.colorBg;
     final border = context.colorBorder;
 
