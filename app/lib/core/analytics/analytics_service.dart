@@ -13,6 +13,9 @@ class AnalyticsService {
 
   FirebaseAnalytics? _analytics;
 
+  @visibleForTesting
+  set analytics(FirebaseAnalytics? valor) => _analytics = valor;
+
   void init() {
     try {
       _analytics = FirebaseAnalytics.instance;
@@ -43,7 +46,12 @@ class AnalyticsService {
   Future<void> _log(String name, [Map<String, Object>? params]) async {
     if (_analytics == null) return;
     try {
-      await _analytics!.logEvent(name: name, parameters: params);
+      // Tudo vai como texto: o SDK descarta booleano e número chegava vazio no
+      // GA4. Único caminho para logEvent, então o conserto vale para todos.
+      await _analytics!.logEvent(
+        name: name,
+        parameters: params?.map((k, v) => MapEntry(k, '$v')),
+      );
     } catch (_) {}
   }
 
