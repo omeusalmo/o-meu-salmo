@@ -11,6 +11,13 @@ import 'package:salmos_app/features/salmos/leitura_salmo_screen.dart';
 
 import '../../a11y/text_scale_harness.dart';
 
+class _Notificacao extends NotificationService {
+  var liberados = true;
+
+  @override
+  Future<bool> avisosLiberados() async => liberados;
+}
+
 /// "Amanhã: Salmo X" no fim da leitura do Salmo do dia tem de anunciar o mesmo
 /// salmo que o aviso e a Home vão mostrar. Providers reais, sem override do
 /// Salmo do dia.
@@ -20,6 +27,11 @@ void main() {
     await carregarFontesReais();
     await SalmosFixture.aquecer();
   });
+
+  late _Notificacao notificacao;
+
+  setUp(() => NotificationService.instance = notificacao = _Notificacao());
+  tearDown(() => NotificationService.instance = NotificationService());
 
   /// Emoção com alternância de coleção, dos dois lados do par/ímpar.
   Future<List<ItemAgenda>> preparar(int diasDeUso, {bool? aviso}) async {
@@ -64,6 +76,33 @@ void main() {
 
     expect(find.text('Amanhã: Salmo ${agenda[1].numero}'), findsOneWidget);
     expect(find.textContaining('às 07:05'), findsNothing);
+  });
+
+  testWidgets('aviso ligado no app mas bloqueado no Android: sem horário',
+      (t) async {
+    notificacao.liberados = false;
+    final agenda = await preparar(6, aviso: true);
+    await ler(t, agenda[0].numero);
+
+    expect(find.text('Amanhã: Salmo ${agenda[1].numero}'), findsOneWidget);
+    expect(find.textContaining('às 07:05'), findsNothing);
+  });
+
+  testWidgets('bloqueio feito nos ajustes do Android vale na volta ao app',
+      (t) async {
+    final agenda = await preparar(6, aviso: true);
+    await ler(t, agenda[0].numero);
+    expect(find.textContaining('às 07:05'), findsOneWidget);
+
+    notificacao.liberados = false;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.textContaining('às 07:05'), findsNothing);
+    expect(find.textContaining('Amanhã:'), findsOneWidget);
   });
 
   testWidgets('outro Salmo não anuncia amanhã', (t) async {

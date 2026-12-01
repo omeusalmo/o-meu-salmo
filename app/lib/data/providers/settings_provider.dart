@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/analytics/analytics_service.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/notifications/notification_service.dart';
 
 /// Guarda contra uma corrida entre a leitura inicial e a escolha do usuário.
 ///
@@ -96,6 +97,14 @@ class NotificationSettingsNotifier
 final notificationSettingsProvider = NotifierProvider<
     NotificationSettingsNotifier,
     ({bool enabled, int hour, int minute})>(NotificationSettingsNotifier.new);
+
+/// Se o Android vai mesmo mostrar o aviso (permissão e canal). Consultado de
+/// novo ao voltar ao app, que é quando a pessoa volta dos ajustes do sistema.
+final avisosLiberadosProvider = FutureProvider.autoDispose<bool>((ref) {
+  final ouvinte = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(ouvinte.dispose);
+  return NotificationService.instance.avisosLiberados();
+});
 
 // ─── Dados de uso (opt-in de Analytics/Crashlytics, LGPD) ────────────────────
 

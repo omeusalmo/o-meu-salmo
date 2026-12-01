@@ -398,7 +398,10 @@ class _Amanha extends ConsumerWidget {
     final amanha = ref.watch(salmoDeAmanhaProvider).value;
     if (amanha == null) return const SizedBox.shrink();
     final aviso = ref.watch(notificationSettingsProvider);
-    final hora = aviso.enabled
+    // Ligado no app não basta: sem permissão ou com o canal desligado nada
+    // chega, e prometer o horário seria falso.
+    final liberado = ref.watch(avisosLiberadosProvider).value ?? false;
+    final hora = aviso.enabled && liberado
         ? ' às ${formatarHora(aviso.hour, aviso.minute)}'
         : '';
 
