@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Rótulos do próprio Flutter (seletor de horário, TalkBack) em português.
+  flutter_localizations:
+    sdk: flutter
 
   # Estado — Riverpod v2 com escopo de provider em toda a árvore
   flutter_riverpod: ^2.5.1

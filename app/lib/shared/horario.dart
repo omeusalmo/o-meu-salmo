@@ -14,5 +14,4 @@ Future<TimeOfDay?> escolherHorario(
       context: context,
       initialTime: TimeOfDay(hour: hora, minute: minuto),
       helpText: 'Horário do Salmo do dia',
-      cancelText: 'Cancelar',
     );
