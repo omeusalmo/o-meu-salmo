@@ -62,7 +62,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
       final verse = salmo.versiculos[idx];
       final refStr = 'Salmo ${salmo.numero} · ${idx + 1}';
 
-      await SharePlus.instance.share(
+      final result = await SharePlus.instance.share(
         ShareParams(
           files: [XFile.fromData(png, mimeType: 'image/png', name: 'salmo_${salmo.numero}.png')],
           // A URL fecha o laço: quem recebe a imagem tem como chegar ao app.
@@ -72,11 +72,15 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
           subject: refStr,
         ),
       );
-      AnalyticsService.instance.logPsalmShared(
-        salmo.numero,
-        _versicoloIdx,
-        _fundoLabels[_fundoIdx],
-      );
+      // `unavailable` (plataforma não informa a ação) conta: só `dismissed` é
+      // cancelamento certo.
+      if (result.status != ShareResultStatus.dismissed) {
+        AnalyticsService.instance.logPsalmShared(
+          salmo.numero,
+          _versicoloIdx,
+          _fundoLabels[_fundoIdx],
+        );
+      }
     } catch (_) {
       // Cancelamento ou erro — silencioso
     } finally {

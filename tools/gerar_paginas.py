@@ -9,6 +9,7 @@ JSON não mudou o `git status` fica limpo. Rode e faça commit do que mudar:
 `--check` gera em memória e falha se o disco divergir (gancho de CI).
 """
 import argparse, html, json, pathlib, re, subprocess, sys
+from urllib.parse import quote
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 JSON = RAIZ / "app/assets/salmos.json"
@@ -20,6 +21,12 @@ SAIDA = RAIZ / "docs"
 SITE = "https://omeusalmo.com.br"
 PKG  = "com.omeusalmo.salmos"
 LOJA = f"https://play.google.com/store/apps/details?id={PKG}"
+
+
+def loja(campanha):
+    """Link da Play com referrer de atribuição (utm_* codificado). Sem escape de HTML."""
+    utm = f"utm_source=site&utm_medium=web&utm_campaign={campanha}"
+    return f"{LOJA}&referrer={quote(utm, safe='')}"
 
 # Escopo publicado. Os 20 de maior busca cruzados com as 8 coleções.
 # Crescer daqui é só acrescentar números: tudo o mais se ajusta sozinho.
@@ -259,10 +266,10 @@ CTL = """    <div class="reader-ctl" role="group" aria-labelledby="rc-lbl">
 """
 
 
-def intent(rota):
+def intent(rota, campanha):
     """Três barras: o manifest declara o esquema sem host, então omeusalmo://salmos/23
     faz o go_router receber /23 e cair no errorBuilder."""
-    fallback = LOJA.replace(":", "%3A").replace("/", "%2F").replace("?", "%3F").replace("=", "%3D")
+    fallback = quote(loja(campanha), safe="")  # codifica de novo: o referrer já vem codificado
     return f"intent:///{rota}#Intent;scheme=omeusalmo;package={PKG};S.browser_fallback_url={fallback};end"
 
 
@@ -354,6 +361,7 @@ def pagina_salmo(n, salmos, colecoes, mapa, data):
             partes.append(f'      <a class="next" href="/salmos/{prox}">\n        <span class="lbl">Próximo</span>\n        <span class="nm">Salmo {prox}</span>\n      </a>')
         pag = '\n    <nav class="pager" aria-label="Navegar entre salmos">\n' + "\n".join(partes) + "\n    </nav>\n"
 
+    loja_url = esc(loja(f"salmo-{n}"))
     corpo = f"""
 <div class="wrap-read">
   <nav class="crumb" aria-label="Trilha de navegação">
@@ -403,7 +411,7 @@ def pagina_salmo(n, salmos, colecoes, mapa, data):
       <span class="eye">O aplicativo</span>
       <h2 id="cta-t">Este salmo também tem <em>voz</em></h2>
       <p>No aplicativo o Salmo {n} é narrado inteiro, sem pressa. São 150 salmos organizados por como você está se sentindo. Funciona sem internet, e não tem anúncio nenhum.</p>
-      <a class="btn" href="{LOJA}" rel="noopener">Baixar grátis no Android</a>
+      <a class="btn" href="{loja_url}" rel="noopener">Baixar grátis no Android</a>
       <p class="proof"><span>Sem cadastro</span> <span>· Sem anúncio</span> <span>· Funciona offline</span></p>
     </section>
 {rel_html}{pag}
@@ -414,7 +422,7 @@ def pagina_salmo(n, salmos, colecoes, mapa, data):
     cabeca = CABECA.format(titulo=esc(titulo_pg), descricao=esc(descricao), url=url,
                            og_tipo="article", site=SITE, skip="Ir para o salmo",
                            jsonld=json.dumps(ld, ensure_ascii=False, indent=2).replace("</", "<\\/"))
-    rodape = RODAPE.format(barra_t=f"Ouça o Salmo {n} narrado", loja=LOJA, intent=intent(f"salmos/{n}"))
+    rodape = RODAPE.format(barra_t=f"Ouça o Salmo {n} narrado", loja=esc(loja(f"salmo-{n}")), intent=intent(f"salmos/{n}", f"salmo-{n}"))
     return cabeca + corpo + rodape
 
 
@@ -460,6 +468,7 @@ def pagina_hub(salmos, colecoes, mapa, data):
         <span class="lv">{len(s["versiculos"])} versículos</span>
       </a>""")
 
+    loja_url = esc(loja("salmos-hub"))
     corpo = f"""
 <div class="wrap-read">
   <nav class="crumb" aria-label="Trilha de navegação">
@@ -491,7 +500,7 @@ def pagina_hub(salmos, colecoes, mapa, data):
       <span class="eye">O aplicativo</span>
       <h2 id="cta-t">Os 150, <em>narrados</em>, sem internet</h2>
       <p>No aplicativo estão todos os salmos, organizados por como você está se sentindo, cada um lido em voz alta e sem pressa. Funciona offline, e não tem anúncio nenhum.</p>
-      <a class="btn" href="{LOJA}" rel="noopener">Baixar grátis no Android</a>
+      <a class="btn" href="{loja_url}" rel="noopener">Baixar grátis no Android</a>
       <p class="proof"><span>Sem cadastro</span> <span>· Sem anúncio</span> <span>· Funciona offline</span></p>
     </section>
 
@@ -501,7 +510,7 @@ def pagina_hub(salmos, colecoes, mapa, data):
     cabeca = CABECA.format(titulo=esc(titulo_pg), descricao=esc(descricao), url=url,
                            og_tipo="website", site=SITE, skip="Ir para a lista",
                            jsonld=json.dumps(ld, ensure_ascii=False, indent=2).replace("</", "<\\/"))
-    rodape = RODAPE.format(barra_t="Todos os 150, narrados", loja=LOJA, intent=intent("salmos"))
+    rodape = RODAPE.format(barra_t="Todos os 150, narrados", loja=esc(loja("salmos-hub")), intent=intent("salmos", "salmos-hub"))
     return cabeca + corpo + rodape
 
 
