@@ -19,6 +19,8 @@ import '../../core/theme/app_theme.dart';
 import '../../data/providers/onboarding_provider.dart';
 import '../../data/providers/salmos_providers.dart';
 import '../../data/providers/settings_provider.dart';
+import '../../shared/horario.dart';
+import '../../shared/widgets/opcao_row.dart';
 import '../../shared/widgets/apoio_sheet.dart';
 import '../../shared/widgets/circle_icon_button.dart';
 
@@ -143,7 +145,7 @@ class _AparenciaSection extends ConsumerWidget {
           children: [
             for (var i = 0; i < _opcoes.length; i++) ...[
               if (i > 0) const _DivisorInterno(),
-              _TemaRow(
+              OpcaoRow(
                 label: _opcoes[i].$2,
                 selecionado: atual == _opcoes[i].$1,
                 onTap: () =>
@@ -151,74 +153,6 @@ class _AparenciaSection extends ConsumerWidget {
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TemaRow extends StatelessWidget {
-  final String label;
-  final bool selecionado;
-  final VoidCallback onTap;
-
-  const _TemaRow({
-    required this.label,
-    required this.selecionado,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final accentText = context.colorAccentText;
-    // Tinte do acento a 10% no escuro / 8% no claro. É preenchimento, mas leva
-    // texto de acento por cima, não creme: no escuro compõe #20264C e o
-    // cobalt350 sobre ele dá 4.72:1, passa AA.
-    final fundoSelecionado = accentText.withAlpha(context.isDark ? 26 : 20);
-
-    return MergeSemantics(
-      child: Semantics(
-        // Sem isto o TalkBack perde o "1 de 3" que o SegmentedButton dava de
-        // graça, e a pessoa não sabe quantas opções existem.
-        inMutuallyExclusiveGroup: true,
-        selected: selecionado,
-        button: true,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp2),
-          child: Material(
-            color: selecionado ? fundoSelecionado : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 56),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTheme.sp2,
-                  vertical: AppTheme.sp3,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: GoogleFonts.instrumentSans(
-                          fontSize: 15,
-                          fontWeight:
-                              selecionado ? FontWeight.w500 : FontWeight.w400,
-                          color:
-                              selecionado ? accentText : context.colorTitle,
-                        ),
-                      ),
-                    ),
-                    // Marca de seleção: o estado não pode depender só de cor.
-                    if (selecionado)
-                      Icon(Icons.check_rounded, size: 20, color: accentText),
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );
@@ -278,7 +212,7 @@ class _EmocaoRow extends ConsumerWidget {
                 ),
               ),
               for (final e in EmocaoInicial.values)
-                _TemaRow(
+                OpcaoRow(
                   label: e.label,
                   selecionado: e == atual,
                   onTap: () => Navigator.of(ctx).pop(e),
@@ -316,7 +250,7 @@ class _NotificationCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notif = ref.watch(notificationSettingsProvider);
-    final horario = _formatarHora(notif.hour, notif.minute);
+    final horario = formatarHora(notif.hour, notif.minute);
 
     return Semantics(
       container: true,
@@ -409,11 +343,7 @@ class _NotificationCard extends ConsumerWidget {
     int currentHour,
     int currentMinute,
   ) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: currentHour, minute: currentMinute),
-      helpText: 'Horário do Salmo do dia',
-    );
+    final picked = await escolherHorario(context, currentHour, currentMinute);
     if (picked == null) return;
     await ref
         .read(notificationSettingsProvider.notifier)
@@ -461,9 +391,6 @@ class _NotificationCard extends ConsumerWidget {
       ),
     );
   }
-
-  static String _formatarHora(int hour, int minute) =>
-      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 }
 
 class _HorarioAtual extends StatelessWidget {

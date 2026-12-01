@@ -7,12 +7,15 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/analytics/analytics_service.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/notifications/agendador.dart';
 import '../../data/providers/salmos_providers.dart';
 import '../../data/providers/onboarding_provider.dart';
 import '../../data/providers/settings_provider.dart';
+import '../../shared/horario.dart';
 import '../../shared/widgets/bookmark_painter.dart';
+import '../../shared/widgets/opcao_row.dart';
 
 /// Teto de ampliação de fonte das telas de onboarding que ainda não rolam.
 /// Some quando elas virarem SingleChildScrollView, como as telas 3 e 4.
@@ -34,6 +37,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // _querNotificacao (que é o que o Android concedeu) porque recusar aqui é
   // problema de copy e ter a permissão negada depois é problema de sistema.
   bool _pediuNotificacao = false;
+  TimeOfDay _horario =
+      const TimeOfDay(hour: AppConstants.onboardingNotifHour, minute: 0);
 
   /// Passos vistos até aqui.
   ///
@@ -97,8 +102,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     AnalyticsService.instance.setEmocaoAtual(_selectedEmocao.name);
     AnalyticsService.instance.setNotifEnabled(_querNotificacao);
 
-    if (_querNotificacao) {
-      await ref.read(notificationSettingsProvider.notifier).setEnabled(true);
+    // Antes do agendamento, nas mesmas prefs de Ajustes. Quem quis e teve a
+    // permissão negada também fica com o horário guardado para ligar depois.
+    if (_pediuNotificacao) {
+      await ref.read(notificationSettingsProvider.notifier).setEnabled(
+            _querNotificacao,
+            hour: _horario.hour,
+            minute: _horario.minute,
+          );
     }
     // Sempre: mesmo sem notificação, o widget precisa da emoção recém-escolhida.
     try {
@@ -181,6 +192,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   onNext: _nextPage,
                 ),
                 _PageNotificacao(
+                  horario: _horario,
+                  onHorario: (h) => setState(() => _horario = h),
                   onEscolher: (quer) async {
                     // Só dispara o diálogo do sistema para quem disse que
                     // quer. No Android 13+ duas recusas deixam a permissão
@@ -208,10 +221,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     behavior: HitTestBehavior.opaque,
                     onTap: _prevPage,
                     child: Padding(
-                      padding: const EdgeInsets.only(
-                        left: AppTheme.sp5,
-                        top: AppTheme.sp3,
-                      ),
+                      // Direita e baixo só aumentam o alvo de toque (48dp).
+                      padding: const EdgeInsets.fromLTRB(AppTheme.sp5,
+                          AppTheme.sp3, AppTheme.sp4, AppTheme.sp4),
                       child: Icon(
                         Icons.arrow_back_rounded,
                         size: 22,
@@ -231,10 +243,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     behavior: HitTestBehavior.opaque,
                     onTap: _skip,
                     child: Padding(
-                      padding: const EdgeInsets.only(
-                        right: AppTheme.sp5,
-                        top: AppTheme.sp3,
-                      ),
+                      // Esquerda e baixo só aumentam o alvo de toque (48dp).
+                      padding: const EdgeInsets.fromLTRB(AppTheme.sp4,
+                          AppTheme.sp3, AppTheme.sp5, AppTheme.sp4),
                       child: Text(
                         'Pular',
                         style: AppTheme.caption14(_currentPage == 0
@@ -717,22 +728,39 @@ class _Page3 extends StatelessWidget {
 /// Vem logo depois da escolha do sentimento de propósito: é o momento em que a
 /// promessa "um salmo para como você está hoje" está fresca.
 class _PageNotificacao extends StatelessWidget {
+  final TimeOfDay horario;
+  final ValueChanged<TimeOfDay> onHorario;
   final ValueChanged<bool> onEscolher;
 
-  const _PageNotificacao({required this.onEscolher});
+  const _PageNotificacao({
+    required this.horario,
+    required this.onHorario,
+    required this.onEscolher,
+  });
+
+  /// Atalhos de rotina. O primeiro vem marcado.
+  static const _atalhos = [
+    ('Ao acordar', TimeOfDay(hour: AppConstants.onboardingNotifHour, minute: 0)),
+    ('No almoço', TimeOfDay(hour: 12, minute: 0)),
+    ('Antes de dormir', TimeOfDay(hour: 21, minute: 0)),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final titleClr = context.colorTitle;
     final textClr = context.colorText;
     final mutedClr = context.colorMuted;
+    final proprio = !_atalhos.any((a) => a.$2 == horario);
 
     return SafeArea(
+      // A rolagem termina antes de Voltar/Pular e dos pontos: com fonte grande
+      // o conteúdo passaria por baixo deles.
+      minimum: const EdgeInsets.only(top: AppTheme.sp12, bottom: AppTheme.sp10),
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp5),
         child: Column(
           children: [
-            const SizedBox(height: AppTheme.sp10),
+            const SizedBox(height: AppTheme.sp2),
             Text(
               'Um Salmo por dia',
               textAlign: TextAlign.center,
@@ -753,11 +781,43 @@ class _PageNotificacao extends StatelessWidget {
               'Dá pra desligar ou mudar a hora quando quiser, em Ajustes.',
               textAlign: TextAlign.center,
               style: GoogleFonts.instrumentSans(
-                fontSize: 12,
+                fontSize: 13,
                 color: mutedClr,
               ),
             ),
-            const SizedBox(height: AppTheme.sp6),
+            const SizedBox(height: AppTheme.sp5),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: AppTheme.sp1),
+              decoration: BoxDecoration(
+                color: context.colorSurface,
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                border: Border.all(color: context.colorBorder, width: 0.5),
+              ),
+              child: Column(
+                children: [
+                  for (final (rotulo, hora) in _atalhos)
+                    OpcaoRow(
+                      label:
+                          '$rotulo · ${formatarHora(hora.hour, hora.minute)}',
+                      selecionado: hora == horario,
+                      onTap: () => onHorario(hora),
+                    ),
+                  OpcaoRow(
+                    label: proprio
+                        ? 'Outro horário · '
+                            '${formatarHora(horario.hour, horario.minute)}'
+                        : 'Outro horário',
+                    selecionado: proprio,
+                    onTap: () async {
+                      final escolhido = await escolherHorario(
+                          context, horario.hour, horario.minute);
+                      if (escolhido != null) onHorario(escolhido);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTheme.sp5),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(

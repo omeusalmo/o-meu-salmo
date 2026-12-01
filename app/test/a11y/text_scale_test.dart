@@ -110,9 +110,24 @@ void main() {
   );
 
   _auditar(
-    'Onboarding 4 — consentimento',
+    'Onboarding 4 — aviso e horário',
     (_) => const OnboardingScreen(),
     depois: (t) => _irParaPagina(t, 3),
+    tetoSemOverflow: 2.0,
+  );
+
+  _auditar(
+    'Onboarding 4 — aviso e horário (320dp)',
+    (_) => const OnboardingScreen(),
+    depois: (t) => _irParaPagina(t, 3),
+    tamanho: kTelaPequena,
+    tetoSemOverflow: 2.0,
+  );
+
+  _auditar(
+    'Onboarding 5 — consentimento',
+    (_) => const OnboardingScreen(),
+    depois: (t) => _irParaPagina(t, 4),
     tetoSemOverflow: 2.0,
   );
 

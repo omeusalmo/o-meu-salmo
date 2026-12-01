@@ -73,6 +73,11 @@ class AppConstants {
   static const int defaultNotifHour   = 8;
   static const int defaultNotifMinute = 0;
 
+  /// Horário que vem marcado no onboarding. Separado de [defaultNotifHour] de
+  /// propósito: aquele é a reserva de quem não tem horário gravado, e mudá-lo
+  /// mexeria no aviso de quem já usa o app.
+  static const int onboardingNotifHour = 7;
+
   // Limites de UI
   static const double maxContentWidth = 680.0;
   static const double defaultPadding = 20.0;
