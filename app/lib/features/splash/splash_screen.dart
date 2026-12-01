@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/navigation/app_router.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/notifications/agendador.dart';
 import '../../core/widget/widget_salmo.dart';
@@ -119,13 +120,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       final rota = NotificationService.instance.consumirRotaPendente() ??
           await WidgetSalmo.consumirRotaInicial();
       if (!mounted) return;
+      // Também consumido sempre, pelo mesmo motivo.
+      final link = liberarEntrada();
       final done = ref.read(onboardingProvider);
       if (!done) {
         context.go('/onboarding');
         return;
       }
-      // Aberto pela notificação com o app morto: vai direto ao salmo do aviso.
-      context.go(rota ?? '/home');
+      // Aberto por notificação, widget ou link com o app morto: vai direto.
+      context.go(rota ?? link ?? '/home');
     });
 
     // Reagenda a janela de notificações a cada abertura. Sem isto ela se

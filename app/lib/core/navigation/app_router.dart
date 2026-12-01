@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../analytics/analytics_service.dart';
 import '../apoio/apoio_service.dart';
+import '../constants/app_constants.dart';
 
 import '../extensions/build_context_extensions.dart';
 import '../../shared/widgets/error_state_view.dart';
@@ -19,8 +23,54 @@ import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/respirar/respirar_screen.dart';
 import '../../shared/widgets/main_shell.dart';
 
+// ── Portão de entrada ────────────────────────────────────────────────────────
+// Um link externo substitui o initialLocation: sem este portão ele pulava a
+// splash (início de sessão, reagendamento) e o onboarding.
+
+/// A splash já decidiu o destino desta execução.
+bool _entrou = false;
+String? _linkPendente;
+
+/// Chamado pela splash ao decidir o destino: dali em diante os links passam.
+/// Devolve, uma vez só, o destino pedido por link antes disso.
+String? liberarEntrada() {
+  _entrou = true;
+  final link = _linkPendente;
+  _linkPendente = null;
+  return link;
+}
+
+@visibleForTesting
+void reiniciarPortao() {
+  _entrou = false;
+  _linkPendente = null;
+}
+
+FutureOr<String?> _portao(BuildContext context, GoRouterState state) {
+  // O link chega inteiro (esquema e host); só caminho e query interessam.
+  final uri = state.uri;
+  if (uri.path == '/splash') return null;
+  if (!_entrou) {
+    // 'omeusalmo:///' não aponta para tela nenhuma: segue o caminho normal.
+    if (uri.path.length > 1) {
+      _linkPendente = Uri(
+        path: uri.path,
+        query: uri.hasQuery ? uri.query : null,
+      ).toString();
+    }
+    return '/splash';
+  }
+  if (uri.path == '/onboarding') return null;
+  // App vivo no meio do onboarding: link não pula as telas que faltam.
+  return SharedPreferences.getInstance().then((prefs) =>
+      (prefs.getBool(AppConstants.prefOnboardingDone) ?? false)
+          ? null
+          : '/onboarding');
+}
+
 final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
+  redirect: _portao,
   debugLogDiagnostics: false,
   // screen_view automático nas 11 telas. Respeita o opt-out: se a coleta
   // estiver desligada o SDK descarta o evento, não há gate a fazer aqui.
