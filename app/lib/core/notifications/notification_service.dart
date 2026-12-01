@@ -45,20 +45,21 @@ class NotificationService {
   /// rota que o payload pediu.
   void Function(String rota)? onSelecionarRota;
 
-  /// Rota guardada quando o app foi aberto pela notificação estando morto.
+  /// Toque guardado quando o app foi aberto pela notificação estando morto.
   /// A splash consome no fim da inicialização (ver consumirRotaPendente).
-  String? _rotaPendente;
+  ({String rota, int? id})? _pendente;
 
   /// Chamado quando uma rota de notificação é de fato consumida, em qualquer
-  /// um dos dois caminhos. Ligado no main.
-  void Function(String rota)? aoAbrirPorNotificacao;
+  /// um dos dois caminhos, com o id do aviso tocado (ver [idEhDoDia]). Ligado
+  /// no main.
+  void Function(String rota, int? id)? aoAbrirPorNotificacao;
 
   /// Devolve a rota pendente uma única vez.
   String? consumirRotaPendente() {
-    final r = _rotaPendente;
-    _rotaPendente = null;
-    if (r != null) aoAbrirPorNotificacao?.call(r);
-    return r;
+    final p = _pendente;
+    _pendente = null;
+    if (p != null) aoAbrirPorNotificacao?.call(p.rota, p.id);
+    return p?.rota;
   }
 
   /// Id da notificação única e repetente da 1.0.2. Não some no update: se
@@ -111,9 +112,10 @@ class NotificationService {
         final abrir = onSelecionarRota;
         // App vivo: navega na hora. App ainda subindo: guarda para a splash.
         if (abrir != null) {
+          aoAbrirPorNotificacao?.call(rota, resposta.id);
           abrir(rota);
         } else {
-          _rotaPendente = rota;
+          _pendente = (rota: rota, id: resposta.id);
         }
       },
     );
@@ -144,8 +146,11 @@ class NotificationService {
     // passa pelo callback acima, vem daqui.
     final abertura = await _plugin.getNotificationAppLaunchDetails();
     if (abertura?.didNotificationLaunchApp ?? false) {
-      final rota = abertura?.notificationResponse?.payload;
-      if (rota != null && rota.isNotEmpty) _rotaPendente = rota;
+      final resposta = abertura?.notificationResponse;
+      final rota = resposta?.payload;
+      if (rota != null && rota.isNotEmpty) {
+        _pendente = (rota: rota, id: resposta?.id);
+      }
     }
 
     _initialized = true;
@@ -174,6 +179,11 @@ class NotificationService {
 
   /// Id do aviso de um dia civil (ver `diaCivil`).
   static int idDoDia(int dia) => _idBase + dia % _tetoIds;
+
+  /// Se o aviso [id] é o do dia civil [dia]. Null quando o id não diz o dia
+  /// (avisos agendados até a 1.0.8).
+  static bool? idEhDoDia(int? id, int dia) =>
+      id == null || id < _idBase ? null : id == idDoDia(dia);
 
   /// Se um aviso agendado vai mesmo aparecer: permissão do app e canal ligados.
   Future<bool> avisosLiberados() async {

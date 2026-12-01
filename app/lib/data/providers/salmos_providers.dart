@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/salmo.dart';
@@ -7,6 +7,7 @@ import '../models/colecao.dart';
 import 'onboarding_provider.dart';
 import '../repositories/salmos_repository.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/notifications/notification_service.dart';
 
 // Repositório como singleton gerenciado pelo Riverpod
 final salmosRepositoryProvider = Provider<SalmosRepository>(
@@ -64,12 +65,16 @@ final salmoDoDialProvider =
 final salmoDeAmanhaProvider =
     FutureProvider<Salmo?>((ref) => _salmoDaqui(ref, emDias: 1));
 
-Future<Salmo?> _salmoDaqui(Ref ref, {required int emDias}) async {
+Future<Salmo?> _salmoDaqui(Ref ref, {required int emDias}) {
   // Só para recalcular quando a emoção mudar; o valor vem das prefs, porque o
   // provider começa em paz até o load assíncrono terminar.
   ref.watch(emocaoInicialProvider);
   final dia = ref.watch(diaCivilProvider) + emDias;
-  final repo = ref.read(salmosRepositoryProvider);
+  return _salmoNoDia(ref.read(salmosRepositoryProvider), dia);
+}
+
+/// O salmo de um dia civil para este usuário, com a emoção de agora.
+Future<Salmo?> _salmoNoDia(SalmosRepository repo, int dia) async {
   final todos = await repo.getSalmos();
   if (todos.isEmpty) return null;
 
@@ -92,9 +97,10 @@ Future<Salmo?> _salmoDaqui(Ref ref, {required int emDias}) async {
 }
 
 /// Salmos com a reflexão liberada: os que já foram Salmo do dia, mais o de
-/// hoje. É o ÚNICO ponto de desbloqueio, então vale por qualquer caminho
-/// (Home, notificação, widget, link), e quem lê o set já recebe o de hoje: não
-/// há quadro em que ele apareça trancado. Os outros salmos seguem trancados.
+/// hoje. O de hoje entra aqui, então vale por qualquer caminho (Home,
+/// notificação, widget, link), e quem lê o set já o recebe: não há quadro em
+/// que ele apareça trancado. A única outra entrada é [liberarPeloAviso]. Os
+/// outros salmos seguem trancados.
 ///
 /// O MainShell mantém este provider ligado para a liberação ficar gravada mesmo
 /// sem a pessoa abrir a leitura.
@@ -109,13 +115,9 @@ class UnlockedPsalmsNotifier extends AsyncNotifier<Set<int>> {
       // Sem o de hoje, o que já estava liberado continua valendo.
     }
     final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getStringList(AppConstants.prefUnlockedPsalms) ?? [];
-    final liberados = stored.map(int.tryParse).whereType<int>().toSet();
+    final liberados = _liberadosEm(prefs);
     if (hoje != null && liberados.add(hoje.numero)) {
-      await prefs.setStringList(
-        AppConstants.prefUnlockedPsalms,
-        liberados.map((n) => n.toString()).toList(),
-      );
+      await _gravarLiberados(prefs, liberados);
     }
     return liberados;
   }
@@ -125,3 +127,46 @@ final unlockedPsalmsProvider =
     AsyncNotifierProvider<UnlockedPsalmsNotifier, Set<int>>(
   UnlockedPsalmsNotifier.new,
 );
+
+Set<int> _liberadosEm(SharedPreferences prefs) =>
+    (prefs.getStringList(AppConstants.prefUnlockedPsalms) ?? [])
+        .map(int.tryParse)
+        .whereType<int>()
+        .toSet();
+
+Future<void> _gravarLiberados(SharedPreferences prefs, Set<int> liberados) =>
+    prefs.setStringList(
+      AppConstants.prefUnlockedPsalms,
+      liberados.map((n) => n.toString()).toList(),
+    );
+
+/// Toque hoje no aviso de ontem: libera para sempre o salmo que ele anunciou.
+/// Só quem abre por notificação chama (ver main.dart).
+///
+/// O id do aviso diz o dia, então vale o número do payload, mesmo que a emoção
+/// tenha mudado depois. Os avisos até a 1.0.8 não dizem o dia: aí o número tem
+/// de ser o salmo de ontem pela conta de agora.
+///
+/// Fora do notifier de propósito: ler e gravar sem `await` no meio não perde
+/// escrita para um build em andamento.
+Future<void> liberarPeloAviso(
+  ProviderContainer container,
+  int numero,
+  int? idDoAviso,
+) async {
+  try {
+    final ontem = diaCivil(DateTime.now()) - 1;
+    final deOntem = NotificationService.idEhDoDia(idDoAviso, ontem) ??
+        (await _salmoNoDia(container.read(salmosRepositoryProvider), ontem))
+                ?.numero ==
+            numero;
+    if (!deOntem) return;
+    final prefs = await SharedPreferences.getInstance();
+    final liberados = _liberadosEm(prefs);
+    if (!liberados.add(numero)) return;
+    await _gravarLiberados(prefs, liberados);
+    container.invalidate(unlockedPsalmsProvider);
+  } catch (e) {
+    debugPrint('[Notif] liberação pelo aviso falhou: $e');
+  }
+}

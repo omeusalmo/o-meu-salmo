@@ -82,21 +82,23 @@ void main() async {
   // app morto cai em consumirRotaPendente (via splash). A notificação das 8h
   // quase sempre encontra o app morto, então logar só no primeiro sub-reportaria
   // justamente a métrica que mede se o canal de retorno funciona.
-  void registrarAbertura(String rota) {
+  // Container próprio para as entradas fora da árvore usarem o mesmo catálogo
+  // (e o mesmo cache) das telas.
+  final container = ProviderContainer();
+  void registrarAbertura(String rota, int? idDoAviso) {
     final numero = int.tryParse(rota.split('/').last);
-    if (numero != null) AnalyticsService.instance.logNotifOpened(numero);
+    if (numero != null) {
+      AnalyticsService.instance.logNotifOpened(numero);
+      liberarPeloAviso(container, numero, idDoAviso);
+    }
     // A pessoa veio buscar uma coisa específica. Nada de pedido de avaliação
     // nem de apoio nesta sessão (ver core/apoio/elegibilidade.dart).
     ApoioService.instance.marcarAberturaPorNotificacao();
   }
 
   NotificationService.instance.aoAbrirPorNotificacao = registrarAbertura;
-  // Container próprio para as entradas fora da árvore usarem o mesmo catálogo
-  // (e o mesmo cache) das telas.
-  final container = ProviderContainer();
   final catalogo = container.read(salmosRepositoryProvider);
   NotificationService.instance.onSelecionarRota = (rota) {
-    registrarAbertura(rota);
     appRouter.go(rota);
     AgendadorSalmoDiario.reagendarSeMudou(catalogo);
   };
