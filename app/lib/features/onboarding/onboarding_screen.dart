@@ -753,107 +753,109 @@ class _PageNotificacao extends StatelessWidget {
     final proprio = !_atalhos.any((a) => a.$2 == horario);
 
     return SafeArea(
-      // A rolagem termina antes de Voltar/Pular e dos pontos: com fonte grande
-      // o conteúdo passaria por baixo deles.
-      minimum: const EdgeInsets.only(top: AppTheme.sp12, bottom: AppTheme.sp10),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp5),
-        child: Column(
-          children: [
-            const SizedBox(height: AppTheme.sp2),
-            Text(
-              'Um Salmo por dia',
-              textAlign: TextAlign.center,
-              style: AppTheme.sectionHeadline(titleClr),
-            ),
-            const SizedBox(height: AppTheme.sp3),
-            Text(
-              'Todo dia, no horário que você escolher, um Salmo novo chega pra você. Sem correria e sem cobrança.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.instrumentSans(
-                fontSize: 14,
-                color: textClr,
-                height: 1.6,
+      child: Padding(
+        // A rolagem começa abaixo de Voltar/Pular e termina acima dos pontos:
+        // com fonte grande o conteúdo passaria por baixo deles.
+        padding: const EdgeInsets.only(top: AppTheme.sp12, bottom: AppTheme.sp10),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp5),
+          child: Column(
+            children: [
+              const SizedBox(height: AppTheme.sp2),
+              Text(
+                'Um Salmo por dia',
+                textAlign: TextAlign.center,
+                style: AppTheme.sectionHeadline(titleClr),
               ),
-            ),
-            const SizedBox(height: AppTheme.sp3),
-            Text(
-              'Dá pra desligar ou mudar a hora quando quiser, em Ajustes.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.instrumentSans(
-                fontSize: 13,
-                color: mutedClr,
+              const SizedBox(height: AppTheme.sp3),
+              Text(
+                'Todo dia, no horário que você escolher, um Salmo novo chega pra você. Sem correria e sem cobrança.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.instrumentSans(
+                  fontSize: 14,
+                  color: textClr,
+                  height: 1.6,
+                ),
               ),
-            ),
-            const SizedBox(height: AppTheme.sp5),
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: AppTheme.sp1),
-              decoration: BoxDecoration(
-                color: context.colorSurface,
-                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-                border: Border.all(color: context.colorBorder, width: 0.5),
+              const SizedBox(height: AppTheme.sp3),
+              Text(
+                'Dá pra desligar ou mudar a hora quando quiser, em Ajustes.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.instrumentSans(
+                  fontSize: 13,
+                  color: mutedClr,
+                ),
               ),
-              child: Column(
-                children: [
-                  for (final (rotulo, hora) in _atalhos)
+              const SizedBox(height: AppTheme.sp5),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: AppTheme.sp1),
+                decoration: BoxDecoration(
+                  color: context.colorSurface,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                  border: Border.all(color: context.colorBorder, width: 0.5),
+                ),
+                child: Column(
+                  children: [
+                    for (final (rotulo, hora) in _atalhos)
+                      OpcaoRow(
+                        label:
+                            '$rotulo · ${formatarHora(hora.hour, hora.minute)}',
+                        selecionado: hora == horario,
+                        onTap: () => onHorario(hora),
+                      ),
                     OpcaoRow(
-                      label:
-                          '$rotulo · ${formatarHora(hora.hour, hora.minute)}',
-                      selecionado: hora == horario,
-                      onTap: () => onHorario(hora),
+                      label: proprio
+                          ? 'Outro horário · '
+                              '${formatarHora(horario.hour, horario.minute)}'
+                          : 'Outro horário',
+                      selecionado: proprio,
+                      onTap: () async {
+                        final escolhido = await escolherHorario(
+                            context, horario.hour, horario.minute);
+                        if (escolhido != null) onHorario(escolhido);
+                      },
                     ),
-                  OpcaoRow(
-                    label: proprio
-                        ? 'Outro horário · '
-                            '${formatarHora(horario.hour, horario.minute)}'
-                        : 'Outro horário',
-                    selecionado: proprio,
-                    onTap: () async {
-                      final escolhido = await escolherHorario(
-                          context, horario.hour, horario.minute);
-                      if (escolhido != null) onHorario(escolhido);
-                    },
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppTheme.sp5),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => onEscolher(true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.cobalt500,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: AppTheme.sp4),
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppTheme.sp5),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => onEscolher(true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.cobalt500,
-                  foregroundColor: Colors.white,
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(vertical: AppTheme.sp4),
-                  elevation: 0,
-                  shadowColor: Colors.transparent,
+                  child: Text('Quero receber', style: AppTheme.buttonLabel()),
                 ),
-                child: Text('Quero receber', style: AppTheme.buttonLabel()),
               ),
-            ),
-            const SizedBox(height: AppTheme.sp3),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: () => onEscolher(false),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: AppTheme.sp4),
-                  shape: const StadiumBorder(),
-                ),
-                child: Text(
-                  'Agora não',
-                  style: GoogleFonts.instrumentSans(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: textClr,
+              const SizedBox(height: AppTheme.sp3),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => onEscolher(false),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: AppTheme.sp4),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'Agora não',
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: textClr,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppTheme.sp8),
-          ],
+              const SizedBox(height: AppTheme.sp8),
+            ],
+          ),
         ),
       ),
     );

@@ -184,4 +184,18 @@ void main() {
     }
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('com barra de status, o título não encosta em Voltar nem Pular',
+      (t) async {
+    await abrirNaTelaDoAviso(t);
+    t.view.padding = const FakeViewPadding(top: 60, bottom: 24);
+    await assentar(t);
+
+    final pular = t.getRect(find
+        .ancestor(
+            of: find.text('Pular'), matching: find.byType(GestureDetector))
+        .first);
+    expect(t.getRect(find.text('Um Salmo por dia')).top,
+        greaterThanOrEqualTo(pular.bottom));
+  });
 }
