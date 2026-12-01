@@ -1,8 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+
+import '../../data/salmo_do_dia.dart';
 
 /// Um dia da janela de notificações, com tudo já resolvido.
 class ItemAgenda {
@@ -63,8 +66,10 @@ class NotificationService {
   /// mesmo salmo todo dia para sempre.
   static const int _idLegado = 1;
 
-  /// Faixa de ids da janela deslizante: 1000, 1001, ... um por dia agendado.
-  static const int _idBase = 1000;
+  /// Um id por dia civil: a mesma data tem sempre o mesmo id, então a virada do
+  /// dia não desloca nada e reagendar nunca cancela o aviso de outra data.
+  /// Faixa própria: até a 1.0.8 os ids eram 1000 + índice na janela.
+  static const int _idBase = 2000;
 
   /// Quantos dias agendar de uma vez.
   ///
@@ -76,8 +81,8 @@ class NotificationService {
   /// parar de insistir é o comportamento certo.
   static const int horizonteDias = 14;
 
-  /// Teto de ids a limpar. Maior que [horizonteDias] de propósito, para
-  /// alcançar alarmes deixados por versões com janela maior.
+  /// Período dos ids. Maior que [horizonteDias] com folga: dois dias só dividem
+  /// um id a 64 dias de distância.
   static const int _tetoIds = 64;
   // ⚠️ _channelId é chave técnica do canal no Android, NÃO renomear: trocar
   // cria um canal duplicado e quem já configurou perde o ajuste.
@@ -163,34 +168,75 @@ class NotificationService {
     return false;
   }
 
+  /// Trocável em teste, para simular horário passado e virada do dia.
+  @visibleForTesting
+  tz.TZDateTime Function() relogio = () => tz.TZDateTime.now(tz.local);
+
+  /// Id do aviso de um dia civil (ver `diaCivil`).
+  static int idDoDia(int dia) => _idBase + dia % _tetoIds;
+
+  /// Se um aviso agendado vai mesmo aparecer: permissão do app e canal ligados.
+  Future<bool> avisosLiberados() async {
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (!(await android?.areNotificationsEnabled() ?? false)) return false;
+      final canais = await android?.getNotificationChannels() ?? const [];
+      return !canais.any(
+          (c) => c.id == _channelId && c.importance == Importance.none);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Agenda a janela de notificações do Salmo do dia.
   ///
   /// Não decide nada: recebe a agenda pronta (ver `agendador.dart`), para a
   /// escolha do salmo viver num lugar só, compartilhado com a Home. Cada item
   /// é agendado uma vez, sem `matchDateTimeComponents`, então cada dia mostra
   /// o seu próprio salmo em vez de repetir o mesmo para sempre.
+  ///
+  /// Só cancela o que está pendente: cancelar no plugin também apaga o aviso da
+  /// bandeja. Com [manterAtrasado] (horário e sentimento iguais aos do último
+  /// agendamento), os de hoje e de ontem cujo horário passou sem tocar ficam: o
+  /// alarme é inexato e ainda vai chegar.
   Future<void> agendarJanela({
     required int hour,
     required int minute,
     required List<ItemAgenda> agenda,
+    bool manterAtrasado = false,
   }) async {
-    await cancelarJanela();
+    final agora = relogio();
+    final hoje = diaCivil(agora);
+    tz.TZDateTime horarioEm(int diaOffset) => tz.TZDateTime(
+          tz.local, agora.year, agora.month, agora.day, hour, minute,
+        ).add(Duration(days: diaOffset));
 
-    final agora = tz.TZDateTime.now(tz.local);
+    final futuros = [
+      for (final item in agenda.take(horizonteDias))
+        if (horarioEm(item.diaOffset).isAfter(agora)) item,
+    ];
+    final ficam = {
+      for (final item in futuros) idDoDia(hoje + item.diaOffset),
+      if (manterAtrasado) ...[
+        if (!horarioEm(0).isAfter(agora)) idDoDia(hoje),
+        idDoDia(hoje - 1),
+      ],
+    };
 
-    for (var i = 0; i < agenda.length && i < horizonteDias; i++) {
-      final item = agenda[i];
-      var quando = tz.TZDateTime(
-        tz.local, agora.year, agora.month, agora.day, hour, minute,
-      ).add(Duration(days: item.diaOffset));
+    // O id da 1.0.2 vai sempre: sem isto a notificação congelada sobrevive ao
+    // update e continua disparando ao lado da janela nova.
+    await _plugin.cancel(_idLegado);
+    for (final p in await _plugin.pendingNotificationRequests()) {
+      if (!ficam.contains(p.id)) await _plugin.cancel(p.id);
+    }
 
-      if (!quando.isAfter(agora)) continue;
-
+    for (final item in futuros) {
       await _plugin.zonedSchedule(
-        _idBase + i,
+        idDoDia(hoje + item.diaOffset),
         item.frase ?? 'Salmo ${item.numero} · ${item.titulo}',
         item.versiculo,
-        quando,
+        horarioEm(item.diaOffset),
         NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
@@ -226,16 +272,9 @@ class NotificationService {
     }
   }
 
-  Future<void> cancelarJanela() async {
-    // O id da 1.0.2 vai junto: sem isto a notificação congelada sobrevive ao
-    // update e continua disparando ao lado da janela nova.
-    await _plugin.cancel(_idLegado);
-    // Teto fixo, não horizonteDias: se uma versão futura encurtar a janela,
-    // os ids acima do novo limite ficariam órfãos disparando salmos velhos.
-    for (var i = 0; i < _tetoIds; i++) {
-      await _plugin.cancel(_idBase + i);
-    }
-  }
+  /// Aviso desligado: apaga pendentes e bandeja, de qualquer versão. O app não
+  /// tem outro tipo de notificação.
+  Future<void> cancelarJanela() => _plugin.cancelAll();
 
   /// Descobre o fuso do aparelho sem depender de pacote nativo.
   ///

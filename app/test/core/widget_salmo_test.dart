@@ -29,6 +29,9 @@ List<ItemAgenda> _agenda(int dias) => List.generate(
 
 class _NotificacaoFalsa extends NotificationService {
   @override
+  Future<bool> avisosLiberados() async => true;
+
+  @override
   Future<void> cancelarJanela() async {}
 }
 

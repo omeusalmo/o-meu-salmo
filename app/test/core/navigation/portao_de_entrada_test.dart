@@ -14,6 +14,9 @@ import '../../a11y/text_scale_harness.dart';
 import '../../shared/fake_compra.dart';
 
 class _Notificacao extends NotificationService {
+  @override
+  Future<bool> avisosLiberados() async => true;
+
   String? rotaDoAviso;
 
   @override
@@ -28,6 +31,7 @@ class _Notificacao extends NotificationService {
     required int hour,
     required int minute,
     required List<ItemAgenda> agenda,
+    bool manterAtrasado = false,
   }) async {}
 
   @override

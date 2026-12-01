@@ -12,6 +12,9 @@ import 'package:salmos_app/features/onboarding/onboarding_screen.dart';
 import '../../a11y/text_scale_harness.dart';
 
 class _Notificacao extends NotificationService {
+  @override
+  Future<bool> avisosLiberados() async => true;
+
   var concede = true;
   final agendados = <(int, int)>[];
 
@@ -23,6 +26,7 @@ class _Notificacao extends NotificationService {
     required int hour,
     required int minute,
     required List<ItemAgenda> agenda,
+    bool manterAtrasado = false,
   }) async =>
       agendados.add((hour, minute));
 

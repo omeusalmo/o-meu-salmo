@@ -17,6 +17,7 @@ import 'core/firebase_options.dart';
 import 'core/navigation/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widget/widget_salmo.dart';
+import 'data/providers/salmos_providers.dart';
 import 'data/providers/settings_provider.dart';
 
 void main() async {
@@ -89,13 +90,17 @@ void main() async {
   }
 
   NotificationService.instance.aoAbrirPorNotificacao = registrarAbertura;
+  // Container próprio para as entradas fora da árvore usarem o mesmo catálogo
+  // (e o mesmo cache) das telas.
+  final container = ProviderContainer();
+  final catalogo = container.read(salmosRepositoryProvider);
   NotificationService.instance.onSelecionarRota = (rota) {
     registrarAbertura(rota);
     appRouter.go(rota);
-    AgendadorSalmoDiario.reagendarDoCatalogo();
+    AgendadorSalmoDiario.reagendarSeMudou(catalogo);
   };
   // Fica viva com o binding: não precisa guardar nem descartar.
-  AgendadorSalmoDiario.ouvirRetomada();
+  AgendadorSalmoDiario.ouvirRetomada(catalogo);
   // Widget com o app vivo. Morto, a splash consome (consumirRotaInicial).
   WidgetSalmo.ouvir(appRouter.go);
 
@@ -116,7 +121,10 @@ void main() async {
       (produtoId) => ApoioService.instance.registrarApoio(produtoId);
   ApoioBilling.instance.iniciar();
 
-  runApp(const ProviderScope(child: SalmosApp()));
+  runApp(UncontrolledProviderScope(
+    container: container,
+    child: const SalmosApp(),
+  ));
 }
 
 /// Erro do google_fonts ao não achar uma família nos assets.

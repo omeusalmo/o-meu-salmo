@@ -18,12 +18,38 @@ import 'notification_service.dart';
 class AgendadorSalmoDiario {
   const AgendadorSalmoDiario._();
 
-  /// Agendamento em curso. [reagendar] enfileira atrás dele: agendar cancela a
-  /// janela antes de recriar, e dois intercalados apagariam avisos um do outro.
+  /// Agendamento em curso. Os próximos esperam a vez: dois intercalados
+  /// cancelariam avisos um do outro.
   static Future<void>? _fila;
 
-  /// Reagenda a janela inteira. Chamado a cada abertura e volta ao app, e
-  /// sempre que o usuário liga a notificação ou troca o horário.
+  /// A abertura deste processo já pediu um agendamento.
+  static bool _abriu = false;
+
+  /// Retrato do último agendamento que deu certo.
+  static const prefAssinatura = 'notif_assinatura';
+
+  @visibleForTesting
+  static void reiniciar() {
+    _fila = null;
+    _abriu = false;
+  }
+
+  static Future<void> _naFila(Future<void> Function() tarefa) {
+    final anterior = _fila;
+    late final Future<void> esta;
+    esta = () async {
+      // O erro do anterior é de quem o chamou; aqui só se espera a vez.
+      await anterior?.catchError((_) {});
+      await tarefa();
+    }()
+        .whenComplete(() {
+      if (identical(_fila, esta)) _fila = null;
+    });
+    return _fila = esta;
+  }
+
+  /// Reagenda a janela inteira, sempre. Chamado na abertura (cobre reboot e
+  /// update), no onboarding e quando o usuário muda algo em Ajustes.
   ///
   /// Sempre alimenta o widget. Da notificação, não agenda nada se estiver
   /// desligada, e cancela o que houver:
@@ -32,17 +58,42 @@ class AgendadorSalmoDiario {
     List<Salmo> salmos, {
     required List<Colecao> colecoes,
   }) {
-    final anterior = _fila;
-    late final Future<void> esta;
-    esta = () async {
-      // O erro do anterior é de quem o chamou; aqui só se espera a vez.
-      await anterior?.catchError((_) {});
-      await _reagendarAgora(salmos, colecoes);
-    }()
-        .whenComplete(() {
-      if (identical(_fila, esta)) _fila = null;
-    });
-    return _fila = esta;
+    _abriu = true;
+    return _naFila(() => _reagendarAgora(salmos, colecoes));
+  }
+
+  /// Volta ao app e toque no aviso: reagenda só se mudou o dia, o horário, o
+  /// sentimento, o liga/desliga ou a permissão. Puxar a cortina não mexe em
+  /// nada. Antes da abertura não faz nada, porque a splash já vai agendar.
+  /// Nunca propaga erro.
+  static Future<void> reagendarSeMudou(SalmosRepository repo) async {
+    if (!_abriu) return;
+    try {
+      await _naFila(() async {
+        final prefs = await SharedPreferences.getInstance();
+        if (await _assinatura(prefs) == prefs.getString(prefAssinatura)) return;
+        await _reagendarAgora(
+            await repo.getSalmos(), await repo.getColecoes());
+      });
+    } catch (e) {
+      debugPrint('[Notif] reagendamento falhou: $e');
+    }
+  }
+
+  /// `horário|sentimento|dia|ligado|permitido`. Os dois primeiros campos são os
+  /// que invalidam um aviso atrasado (ver [NotificationService.agendarJanela]).
+  static Future<String> _assinatura(SharedPreferences prefs) async {
+    final hora = prefs.getInt(AppConstants.prefNotificationHour) ??
+        AppConstants.defaultNotifHour;
+    final minuto = prefs.getInt(AppConstants.prefNotificationMinute) ??
+        AppConstants.defaultNotifMinute;
+    return [
+      '$hora:$minuto',
+      emocaoSalva(prefs).name,
+      diaCivil(DateTime.now()),
+      prefs.getBool(AppConstants.prefNotificationEnabled) ?? false,
+      await NotificationService.instance.avisosLiberados(),
+    ].join('|');
   }
 
   static Future<void> _reagendarAgora(
@@ -52,6 +103,10 @@ class AgendadorSalmoDiario {
     if (salmos.isEmpty) return;
 
     final prefs = await SharedPreferences.getInstance();
+    final assinatura = await _assinatura(prefs);
+    final anterior = prefs.getString(prefAssinatura);
+    // Falhou no meio: sem assinatura, a próxima volta tenta de novo.
+    await prefs.remove(prefAssinatura);
     final agenda = await montarAgenda(
       salmos: salmos,
       prefs: prefs,
@@ -63,6 +118,7 @@ class AgendadorSalmoDiario {
     final ligada = prefs.getBool(AppConstants.prefNotificationEnabled) ?? false;
     if (!ligada) {
       await NotificationService.instance.cancelarJanela();
+      await prefs.setString(prefAssinatura, assinatura);
       return;
     }
 
@@ -75,27 +131,16 @@ class AgendadorSalmoDiario {
       hour: hora,
       minute: minuto,
       agenda: agenda,
+      manterAtrasado: anterior != null &&
+          assinatura.startsWith('${anterior.split('|').take(2).join('|')}|'),
     );
-  }
-
-  /// [reagendar] para quem não está numa tela (volta ao app, toque no aviso):
-  /// carrega o catálogo e nunca propaga erro.
-  static Future<void> reagendarDoCatalogo(
-      [SalmosRepository? repositorio]) async {
-    final repo = repositorio ?? SalmosRepository();
-    try {
-      await reagendar(await repo.getSalmos(),
-          colecoes: await repo.getColecoes());
-    } catch (e) {
-      debugPrint('[Notif] reagendamento falhou: $e');
-    }
+    await prefs.setString(prefAssinatura, assinatura);
   }
 
   /// Sem isto, quem mantém o app na memória por dias fica com a janela e o
   /// widget parados na última abertura a frio.
-  static AppLifecycleListener ouvirRetomada([SalmosRepository? repositorio]) =>
-      AppLifecycleListener(
-          onResume: () => reagendarDoCatalogo(repositorio));
+  static AppLifecycleListener ouvirRetomada(SalmosRepository repo) =>
+      AppLifecycleListener(onResume: () => reagendarSeMudou(repo));
 
   /// A agenda dos próximos [NotificationService.horizonteDias] dias.
   ///

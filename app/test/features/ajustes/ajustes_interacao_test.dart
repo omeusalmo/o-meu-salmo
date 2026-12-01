@@ -236,6 +236,9 @@ class _LinkFalso extends LinkService {
 /// A permissão de notificação depende de plataforma nativa, que não existe sob
 /// flutter test: o serviço real devolveria `false` e o card nunca ligaria.
 class _NotificacaoFalsa extends NotificationService {
+  @override
+  Future<bool> avisosLiberados() async => true;
+
   final List<({int hora, int minuto})> agendamentos = [];
   bool cancelada = false;
 
@@ -250,6 +253,7 @@ class _NotificacaoFalsa extends NotificationService {
     required int hour,
     required int minute,
     required List<ItemAgenda> agenda,
+    bool manterAtrasado = false,
   }) async {
     agendamentos.add((hora: hour, minuto: minute));
   }
