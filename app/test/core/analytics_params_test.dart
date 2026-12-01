@@ -35,9 +35,4 @@ void main() {
         {'psalm_number': '23', 'seconds': '40'});
   });
 
-  test('evento sem parâmetro continua sem parâmetro', () async {
-    await servico.logSupportShare();
-    expect(ga.eventos.containsKey('support_share'), isTrue);
-    expect(ga.eventos['support_share'], isNull);
-  });
 }

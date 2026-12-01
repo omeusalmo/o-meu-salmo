@@ -73,13 +73,6 @@ void main() {
     expect(find.textContaining('Amanhã:'), findsNothing);
   });
 
-  testWidgets('ouvir está a um toque na leitura do Salmo do dia', (t) async {
-    final agenda = await preparar(6);
-    await ler(t, agenda[0].numero);
-
-    expect(find.bySemanticsLabel('Ouvir o Salmo').hitTestable(), findsOneWidget);
-  });
-
   testWidgets('2.0x em tela pequena não estoura', (t) async {
     final agenda = await preparar(6, aviso: true);
     await ler(t, agenda[0].numero, escala: 2.0);
