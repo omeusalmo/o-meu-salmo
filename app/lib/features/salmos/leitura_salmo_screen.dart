@@ -14,6 +14,8 @@ import '../../data/providers/audio_provider.dart';
 import '../../data/providers/favoritos_provider.dart';
 import '../../data/providers/jornada_provider.dart';
 import '../../data/providers/salmos_providers.dart';
+import '../../data/providers/settings_provider.dart';
+import '../../shared/horario.dart';
 import '../../shared/widgets/audio_player_bar.dart';
 import '../../shared/widgets/circle_icon_button.dart';
 import '../../shared/widgets/eyebrow_label.dart';
@@ -371,7 +373,46 @@ class _BodyState extends ConsumerState<_Body> {
                   : _LockedReflexao(),
             ),
           ],
+
+          _Amanha(numero: salmo.numero),
         ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Fim da leitura do Salmo do dia — o que vem amanhã
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _Amanha extends ConsumerWidget {
+  final int numero;
+
+  const _Amanha({required this.numero});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(salmoDoDialProvider).value?.numero != numero) {
+      return const SizedBox.shrink();
+    }
+    final amanha = ref.watch(salmoDeAmanhaProvider).value;
+    if (amanha == null) return const SizedBox.shrink();
+    final aviso = ref.watch(notificationSettingsProvider);
+    final hora = aviso.enabled
+        ? ' às ${formatarHora(aviso.hour, aviso.minute)}'
+        : '';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTheme.sp8),
+      child: Text(
+        'Amanhã: Salmo ${amanha.numero}$hora',
+        style: GoogleFonts.playfairDisplay(
+          fontSize: 17,
+          fontStyle: FontStyle.italic,
+          fontWeight: FontWeight.w400,
+          color: context.colorTitle,
+          height: 1.5,
+        ),
       ),
     );
   }

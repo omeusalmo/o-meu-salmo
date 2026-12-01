@@ -57,11 +57,18 @@ final diaCivilProvider =
 
 // Retorna o Salmo do dia único por usuário — sem repetição por ciclo completo.
 // Seed gerado uma vez no primeiro acesso; embaralhamento Fisher-Yates determinístico.
-final salmoDoDialProvider = FutureProvider<Salmo?>((ref) async {
+final salmoDoDialProvider =
+    FutureProvider<Salmo?>((ref) => _salmoDaqui(ref, emDias: 0));
+
+/// O de amanhã, pela mesma conta, para anunciar no fim da leitura de hoje.
+final salmoDeAmanhaProvider =
+    FutureProvider<Salmo?>((ref) => _salmoDaqui(ref, emDias: 1));
+
+Future<Salmo?> _salmoDaqui(Ref ref, {required int emDias}) async {
   // Só para recalcular quando a emoção mudar; o valor vem das prefs, porque o
   // provider começa em paz até o load assíncrono terminar.
   ref.watch(emocaoInicialProvider);
-  final dia = ref.watch(diaCivilProvider);
+  final dia = ref.watch(diaCivilProvider) + emDias;
   final repo = ref.read(salmosRepositoryProvider);
   final todos = await repo.getSalmos();
   if (todos.isEmpty) return null;
@@ -82,7 +89,7 @@ final salmoDoDialProvider = FutureProvider<Salmo?>((ref) async {
     installDay: id.installDay,
     dia: dia,
   ).salmo;
-});
+}
 
 /// Salmos com a reflexão liberada: os que já foram Salmo do dia, mais o de
 /// hoje. É o ÚNICO ponto de desbloqueio, então vale por qualquer caminho
