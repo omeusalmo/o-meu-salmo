@@ -389,6 +389,9 @@ body>nav .inner{display:flex;align-items:center;justify-content:space-between;ga
   border-bottom:1px solid var(--border);
 }
 .psalm li.v-gold .n{color:var(--scripture);}
+/* Página curta: um só versículo, então o número alinha à esquerda e não
+   ganha largura mínima (com 3 dígitos, ex. 119:105, a coluna estourava). */
+.psalm-1 li .n{min-width:0;text-align:left;}
 .psalm li.v-gold .t{
   font-family:var(--font-v);font-style:italic;font-weight:400;
   font-size:calc(var(--read) + .0625rem);
