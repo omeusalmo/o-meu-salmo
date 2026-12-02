@@ -32,6 +32,142 @@ def loja(campanha):
 # Crescer daqui é só acrescentar números: tudo o mais se ajusta sozinho.
 ESCOPO = [3, 4, 23, 27, 34, 37, 40, 42, 46, 51, 62, 77, 91, 100, 116, 121, 130, 133, 139, 143]
 
+# Páginas CURTAS: salmos fora do ESCOPO. O texto completo só existe no app,
+# então a página mostra um único versículo (número 1-based, como no JSON) e
+# manda para a loja. Acrescentar um salmo é uma linha aqui.
+CURTAS = {
+    1: 3,
+    2: 11,
+    5: 3,  # "Pela manhã ouves a minha voz, ó Senhor"
+    6: 9,
+    7: 17,
+    8: 1,
+    9: 10,
+    10: 14,
+    11: 7,
+    12: 6,
+    13: 5,
+    14: 7,
+    15: 1,
+    16: 11,
+    17: 6,
+    18: 2,
+    19: 1,
+    20: 7,
+    21: 13,
+    22: 24,
+    24: 1,
+    25: 1,
+    26: 8,
+    28: 7,
+    29: 11,
+    30: 5,
+    31: 24,
+    32: 8,
+    33: 22,
+    35: 28,
+    36: 7,
+    38: 15,
+    39: 7,
+    41: 3,
+    43: 5,
+    44: 26,
+    45: 6,
+    47: 1,
+    48: 14,
+    49: 15,
+    50: 23,
+    52: 8,
+    53: 6,
+    54: 4,
+    55: 22,
+    56: 3,
+    57: 1,
+    58: 11,
+    59: 16,
+    60: 12,
+    61: 2,
+    63: 1,
+    64: 10,
+    65: 2,
+    66: 20,
+    67: 6,
+    68: 19,
+    69: 33,
+    70: 4,
+    71: 5,
+    72: 12,
+    73: 26,
+    74: 16,
+    75: 1,
+    76: 4,
+    78: 4,
+    79: 13,
+    80: 3,
+    81: 1,
+    82: 3,
+    83: 1,
+    84: 10,
+    85: 10,
+    86: 5,
+    87: 3,
+    88: 13,
+    89: 1,
+    90: 12,  # "Ensina-nos a contar os nossos dias"
+    92: 12,
+    93: 1,
+    94: 19,
+    95: 1,
+    96: 1,
+    97: 11,
+    98: 1,
+    99: 9,
+    101: 1,
+    102: 27,
+    103: 1,
+    104: 24,
+    105: 1,
+    106: 1,
+    107: 9,
+    108: 4,
+    109: 26,
+    110: 4,
+    111: 10,
+    112: 7,
+    113: 3,
+    114: 4,
+    115: 1,
+    117: 1,
+    118: 24,
+    119: 105,  # "Lâmpada para os meus pés é a tua palavra"
+    120: 1,
+    122: 1,
+    123: 1,
+    124: 8,
+    125: 2,
+    126: 5,
+    127: 1,
+    128: 1,
+    129: 4,
+    131: 3,
+    132: 9,
+    134: 2,
+    135: 3,
+    136: 1,
+    137: 1,
+    138: 8,
+    140: 12,
+    141: 3,
+    142: 5,
+    144: 15,
+    145: 18,
+    146: 5,
+    147: 1,
+    148: 1,
+    149: 4,
+    150: 6,
+}
+
 # Coleções que justificam o aviso do CVV na página.
 SENSIVEIS = {"ansiedade", "luto"}
 
@@ -169,7 +305,7 @@ CABECA = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{titulo}</title>
 <meta name="description" content="{descricao}">
-<meta name="robots" content="index, follow">
+<meta name="robots" content="{robots}">
 <link rel="canonical" href="{url}">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -273,6 +409,24 @@ def intent(rota, campanha):
     return f"intent:///{rota}#Intent;scheme=omeusalmo;package={PKG};S.browser_fallback_url={fallback};end"
 
 
+def tags_do(s, cols, mapa):
+    tags = "".join(
+        f'\n        <span class="tag" data-emo="{c["id"]}"><span class="dot" aria-hidden="true"></span>{esc(c["titulo"].replace("Para a ","").replace("Para ","").replace("No ","").split(" e ")[0])}</span>'
+        for c in cols)
+    if not cols:
+        for t in s.get("temas", [])[:3]:
+            tags += f'\n        <span class="tag"><span class="dot" aria-hidden="true"></span>{esc(mapa.get(t, t.capitalize()))}</span>'
+    return tags
+
+
+CVV = """
+    <aside class="care" aria-label="Aviso de saúde">
+      <p><b>Se a ansiedade está pesada, procure ajuda.</b> Um salmo acalma, mas não substitui acompanhamento de saúde. O CVV atende de graça, 24 horas por dia.</p>
+      <a class="care-tel" href="tel:188">Ligar para o CVV: 188</a>
+    </aside>
+"""
+
+
 def pagina_salmo(n, salmos, colecoes, mapa, data):
     s = salmos[n]
     url = f"{SITE}/salmos/{n}"
@@ -312,12 +466,7 @@ def pagina_salmo(n, salmos, colecoes, mapa, data):
         ],
     }
 
-    tags = "".join(
-        f'\n        <span class="tag" data-emo="{c["id"]}"><span class="dot" aria-hidden="true"></span>{esc(c["titulo"].replace("Para a ","").replace("Para ","").replace("No ","").split(" e ")[0])}</span>'
-        for c in cols)
-    if not cols:
-        for t in s.get("temas", [])[:3]:
-            tags += f'\n        <span class="tag"><span class="dot" aria-hidden="true"></span>{esc(mapa.get(t, t.capitalize()))}</span>'
+    tags = tags_do(s, cols, mapa)
 
     ouro = verso_dourado(n, qtd)
 
@@ -327,14 +476,7 @@ def pagina_salmo(n, salmos, colecoes, mapa, data):
 
     linhas = "\n".join(linha(i, v) for i, v in enumerate(versos, 1))
 
-    care = ""
-    if sensivel:
-        care = """
-    <aside class="care" aria-label="Aviso de saúde">
-      <p><b>Se a ansiedade está pesada, procure ajuda.</b> Um salmo acalma, mas não substitui acompanhamento de saúde. O CVV atende de graça, 24 horas por dia.</p>
-      <a class="care-tel" href="tel:188">Ligar para o CVV: 188</a>
-    </aside>
-"""
+    care = CVV if sensivel else ""
 
     rel = relacionados(n, salmos, colecoes)
     rel_html = ""
@@ -420,9 +562,105 @@ def pagina_salmo(n, salmos, colecoes, mapa, data):
 """
 
     cabeca = CABECA.format(titulo=esc(titulo_pg), descricao=esc(descricao), url=url,
-                           og_tipo="article", site=SITE, skip="Ir para o salmo",
+                           og_tipo="article", robots="index, follow", site=SITE, skip="Ir para o salmo",
                            jsonld=json.dumps(ld, ensure_ascii=False, indent=2).replace("</", "<\\/"))
     rodape = RODAPE.format(barra_t=f"Ouça o Salmo {n} narrado", loja=esc(loja(f"salmo-{n}")), intent=intent(f"salmos/{n}", f"salmo-{n}"))
+    return cabeca + corpo + rodape
+
+
+def pagina_curta(n, v, salmos, colecoes, mapa, data):
+    """Um versículo só. Nada do texto restante nem da reflexão pode vazar."""
+    s = salmos[n]
+    url = f"{SITE}/salmos/{n}"
+    cols = colecoes_do(n, colecoes)
+    qtd = len(s["versiculos"])
+    verso = s["versiculos"][v - 1]
+
+    titulo_pg = f"Salmo {n}, versículo {v}"
+    descricao = f"“{verso}” Texto completo e narração no aplicativo O meu Salmo."
+
+    ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {"@type": "WebSite", "@id": f"{SITE}/#website", "url": f"{SITE}/",
+             "name": "O meu Salmo", "inLanguage": "pt-BR"},
+            {"@type": "Organization", "@id": f"{SITE}/#org", "name": "O meu Salmo", "url": f"{SITE}/"},
+            {"@type": "WebPage", "@id": f"{url}#webpage", "url": url, "name": titulo_pg,
+             "inLanguage": "pt-BR", "isPartOf": {"@id": f"{SITE}/#website"},
+             "datePublished": data, "dateModified": data},
+            {"@type": "BreadcrumbList", "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Início", "item": f"{SITE}/"},
+                {"@type": "ListItem", "position": 2, "name": "Salmos", "item": f"{SITE}/salmos/"},
+                {"@type": "ListItem", "position": 3, "name": f"Salmo {n}"}]},
+        ],
+    }
+
+    care = CVV if any(c["id"] in SENSIVEIS for c in cols) else ""
+
+    rel = relacionados(n, salmos, colecoes, 3)
+    rel_html = ""
+    if len(rel) >= 2:  # com 1 só, a seção fica pobre
+        itens = "\n".join(
+            f'        <a class="rel-item" href="/salmos/{r}"><span class="rn">Salmo {r}</span><span class="rt">{esc(salmos[r]["titulo"])}</span></a>'
+            for r in rel)
+        rel_html = f"""
+    <section class="rel" aria-labelledby="rel-t">
+      <h2 id="rel-t">Salmos que conversam com este</h2>
+      <div class="rel-grid">
+{itens}
+      </div>
+    </section>
+"""
+
+    loja_url = esc(loja(f"salmo-{n}"))
+    corpo = f"""
+<div class="wrap-read">
+  <nav class="crumb" aria-label="Trilha de navegação">
+    <ol>
+      <li><a href="/">Início</a></li>
+      <li><span class="sep" aria-hidden="true">&rsaquo;</span><a href="/salmos/">Salmos</a></li>
+      <li><span class="sep" aria-hidden="true">&rsaquo;</span><span aria-current="page">Salmo {n}</span></li>
+    </ol>
+  </nav>
+</div>
+
+<main id="conteudo" tabindex="-1">
+  <div class="wrap-read page">
+
+    <header class="ph">
+      <span class="hd-ghost" aria-hidden="true">{n}</span>
+      <h1>
+        <span class="ph-num">Salmo {n}</span>
+        <span class="ph-title">{esc(s["titulo"])}</span>
+      </h1>
+      <div class="ph-meta">
+        <span class="sr-only">Temas deste salmo:</span>{tags_do(s, cols, mapa)}
+        <span>{qtd} versículos</span>
+      </div>
+    </header>
+
+    <ol class="psalm psalm-1" role="list" aria-label="Salmo {n}, versículo {v}">
+      <li id="v{v}" class="v-gold"><span class="n">{v}</span><span class="t">{esc(verso)}</span></li>
+    </ol>
+
+    <p class="attrib">Aqui aparece só o versículo {v} de {qtd}. Tradução de João Ferreira de Almeida, edição de 1911, em domínio público.</p>
+{care}
+    <section class="cta" aria-labelledby="cta-t">
+      <div class="cta-ghost" aria-hidden="true">Salmo</div>
+      <span class="eye">O aplicativo</span>
+      <h2 id="cta-t">O Salmo {n} inteiro está no <em>aplicativo</em></h2>
+      <p>O texto completo e a narração em áudio do Salmo {n} estão no aplicativo, que é grátis, não tem anúncio e funciona sem internet.</p>
+      <a class="btn" href="{loja_url}" rel="noopener">Baixar grátis no Android</a>
+      <p class="proof"><span>Sem cadastro</span> <span>· Sem anúncio</span> <span>· Funciona offline</span></p>
+    </section>
+{rel_html}
+  </div>
+</main>
+"""
+    cabeca = CABECA.format(titulo=esc(titulo_pg), descricao=esc(descricao), url=url,
+                           og_tipo="article", robots="noindex, follow", site=SITE, skip="Ir para o versículo",
+                           jsonld=json.dumps(ld, ensure_ascii=False, indent=2).replace("</", "<\\/"))
+    rodape = RODAPE.format(barra_t=f"Ouça o Salmo {n} narrado", loja=loja_url, intent=intent(f"salmos/{n}", f"salmo-{n}"))
     return cabeca + corpo + rodape
 
 
@@ -508,7 +746,7 @@ def pagina_hub(salmos, colecoes, mapa, data):
 </main>
 """
     cabeca = CABECA.format(titulo=esc(titulo_pg), descricao=esc(descricao), url=url,
-                           og_tipo="website", site=SITE, skip="Ir para a lista",
+                           og_tipo="website", robots="index, follow", site=SITE, skip="Ir para a lista",
                            jsonld=json.dumps(ld, ensure_ascii=False, indent=2).replace("</", "<\\/"))
     rodape = RODAPE.format(barra_t="Todos os 150, narrados", loja=esc(loja("salmos-hub")), intent=intent("salmos", "salmos-hub"))
     return cabeca + corpo + rodape
@@ -543,9 +781,20 @@ def main():
     if faltando:
         sys.exit(f"ERRO: salmos do escopo ausentes no JSON: {faltando}")
 
+    for n, v in CURTAS.items():
+        assert n not in ESCOPO, f"Salmo {n} está em ESCOPO e em CURTAS"
+        assert n in salmos and 1 <= v <= len(salmos[n]["versiculos"]), f"CURTAS[{n}]={v} não existe"
+
     arquivos = {}
     for n in ESCOPO:
         arquivos[SAIDA / f"salmos/{n}.html"] = pagina_salmo(n, salmos, colecoes, mapa, data)
+    for n, v in CURTAS.items():
+        h = pagina_curta(n, v, salmos, colecoes, mapa, data)
+        # trava do produto: nenhum outro versículo (nem escapado) pode vazar
+        vazou = [i for i, o in enumerate(salmos[n]["versiculos"], 1)
+                 if i != v and (o in h or esc(o) in h)]
+        assert not vazou, f"Salmo {n}: versículos {vazou} vazaram na página curta"
+        arquivos[SAIDA / f"salmos/{n}.html"] = h
     arquivos[SAIDA / "salmos/index.html"] = pagina_hub(salmos, colecoes, mapa, data)
     arquivos[SAIDA / "assets/salmo.css"] = css_compartilhado()
     arquivos[SAIDA / "assets/salmo.js"] = (TPL / "salmo.js").read_text(encoding="utf-8")
@@ -570,7 +819,7 @@ def main():
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(c, encoding="utf-8")
 
-    print(f"{len(ESCOPO)} salmos + hub + css + js + sitemap")
+    print(f"{len(ESCOPO)} salmos + {len(CURTAS)} curtas + hub + css + js + sitemap")
     print(f"lastmod: {data} (do commit de salmos.json)")
 
 
