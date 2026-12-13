@@ -20,8 +20,7 @@ void main() {
       final node = t.getSemantics(find.bySemanticsLabel(label));
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue,
           reason: '$label sem ação de toque para leitor de tela');
-      t.binding.pipelineOwner.semanticsOwner!
-          .performAction(node.id, SemanticsAction.tap);
+      t.semantics.tap(find.semantics.byLabel(label));
     }
     expect((enviou, fechou), (1, 1));
     h.dispose();
