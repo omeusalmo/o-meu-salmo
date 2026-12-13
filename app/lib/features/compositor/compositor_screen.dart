@@ -296,7 +296,7 @@ class _ShareCard extends StatelessWidget {
 
           // Versículo
           Text(
-            '"$verse"',
+            '“$verse”',
             style: GoogleFonts.cormorant(
               fontSize: 22,
               fontStyle: FontStyle.italic,
