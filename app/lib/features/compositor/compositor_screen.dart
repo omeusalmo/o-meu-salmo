@@ -20,11 +20,11 @@ import '../../shared/widgets/eyebrow_label.dart';
 // Fundos disponíveis pro card de compartilhamento — constantes fixas, não
 // fazem parte do estado da tela (por isso ficam fora de _CompositorBody).
 const _fundos = [
-  AppColors.nightBase,  // Noite
-  AppColors.nightPlus,  // Profundo
-  AppColors.cobalt500,  // Cobalto
-  AppColors.dayBase,    // Névoa (day-base)
-  AppColors.dayPlus,    // Bruma (day-plus)
+  AppColors.nightBase, // Noite
+  AppColors.nightPlus, // Profundo
+  AppColors.cobalt500, // Cobalto
+  AppColors.dayBase, // Névoa (day-base)
+  AppColors.dayPlus, // Bruma (day-plus)
 ];
 const _fundoLabels = ['Noite', 'Profundo', 'Cobalto', 'Névoa', 'Bruma'];
 
@@ -66,7 +66,10 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
 
       final result = await SharePlus.instance.share(
         ShareParams(
-          files: [XFile.fromData(png, mimeType: 'image/png', name: 'salmo_${salmo.numero}.png')],
+          files: [
+            XFile.fromData(png,
+                mimeType: 'image/png', name: 'salmo_${salmo.numero}.png')
+          ],
           text: mensagemEnviar(salmo.numero),
           subject: refStr,
         ),
@@ -179,7 +182,7 @@ class _CompositorBody extends StatelessWidget {
                       aspectRatio: status ? 9 / 16 : 1,
                       child: RepaintBoundary(
                         key: cardKey,
-                        child: _ShareCard(
+                        child: ShareCard(
                           salmo: salmo,
                           versicoloIdx: versicoloIdx,
                           fundo: _fundos[fundoIdx],
@@ -193,17 +196,9 @@ class _CompositorBody extends StatelessWidget {
 
                 const EyebrowLabel('Fundo'),
                 const SizedBox(height: AppTheme.sp3),
-                Row(
-                  children: List.generate(_fundos.length, (i) => Padding(
-                    padding: EdgeInsets.only(
-                        right: i < _fundos.length - 1 ? AppTheme.sp3 : 0),
-                    child: _FundoChip(
-                      color: _fundos[i],
-                      label: _fundoLabels[i],
-                      selected: i == fundoIdx,
-                      onTap: () => onFundoChanged(i),
-                    ),
-                  )),
+                FundoChips(
+                  selected: fundoIdx,
+                  onChanged: onFundoChanged,
                 ),
 
                 const SizedBox(height: AppTheme.sp6),
@@ -211,11 +206,11 @@ class _CompositorBody extends StatelessWidget {
                 const EyebrowLabel('Versículo'),
                 const SizedBox(height: AppTheme.sp3),
                 ...salmo.versiculos.asMap().entries.map((e) => _VersicoloOption(
-                  index: e.key,
-                  texto: e.value,
-                  selected: e.key == versicoloIdx,
-                  onTap: () => onVersicoloChanged(e.key),
-                )),
+                      index: e.key,
+                      texto: e.value,
+                      selected: e.key == versicoloIdx,
+                      onTap: () => onVersicoloChanged(e.key),
+                    )),
 
                 const SizedBox(height: AppTheme.sp8),
               ],
@@ -227,7 +222,10 @@ class _CompositorBody extends StatelessWidget {
             border: Border(top: BorderSide(color: border, width: 0.5)),
           ),
           padding: const EdgeInsets.fromLTRB(
-            AppTheme.sp5, AppTheme.sp4, AppTheme.sp5, AppTheme.sp5,
+            AppTheme.sp5,
+            AppTheme.sp4,
+            AppTheme.sp5,
+            AppTheme.sp5,
           ),
           child: _ShareButton(sharing: sharing, onTap: onShare),
         ),
@@ -240,12 +238,15 @@ class _CompositorBody extends StatelessWidget {
 // Card de imagem (capturado via RepaintBoundary)
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _ShareCard extends StatelessWidget {
+/// Card exportado como imagem: não escala com a fonte do sistema.
+@visibleForTesting
+class ShareCard extends StatelessWidget {
   final Salmo salmo;
   final int versicoloIdx;
   final Color fundo;
 
-  const _ShareCard({
+  const ShareCard({
+    super.key,
     required this.salmo,
     required this.versicoloIdx,
     required this.fundo,
@@ -258,86 +259,128 @@ class _ShareCard extends StatelessWidget {
         : '';
 
     final isLightBg = fundo.computeLuminance() > 0.5;
-    final verseColor   = isLightBg ? AppColors.goldInk   : AppColors.gold;
-    final eyebrowColor = isLightBg ? AppColors.dayMuted   : AppColors.cobalt400;
+    final verseColor = isLightBg ? AppColors.goldInk : AppColors.gold;
+    final eyebrowColor = isLightBg ? AppColors.dayMuted : AppColors.cobalt400;
     final logoWordColor = isLightBg
         ? AppColors.dayTitle.withAlpha(153)
         : AppColors.nightCream.withAlpha(153);
-    final logoSalmoColor = isLightBg ? AppColors.cobalt500 : AppColors.cobalt400;
+    final logoSalmoColor =
+        isLightBg ? AppColors.cobalt500 : AppColors.cobalt400;
 
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      color: fundo,
-      padding: const EdgeInsets.all(AppTheme.sp8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Eyebrow
-          Text(
-            'SALMO ${salmo.numero}',
-            style: AppTheme.eyebrowLabel(eyebrowColor),
-          ),
-          const Spacer(),
-
-          // Versículo
-          Text(
-            '“$verse”',
-            style: GoogleFonts.cormorant(
-              fontSize: 22,
-              fontStyle: FontStyle.italic,
-              fontWeight: FontWeight.w400,
-              color: verseColor,
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: AppTheme.sp4),
-
-          // Referência
-          Text(
-            '${salmo.numero} · ${versicoloIdx + 1}',
-            style: GoogleFonts.instrumentSans(
-              fontSize: 11,
-              fontWeight: FontWeight.w400,
-              color: eyebrowColor,
-              letterSpacing: 1.5,
-            ),
-          ),
-          const Spacer(),
-
-          // Logotipo
-          Column(
+    return MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+        child: Container(
+          width: double.infinity,
+          height: double.infinity,
+          color: fundo,
+          padding: const EdgeInsets.all(AppTheme.sp8),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Eyebrow
               Text(
-                'O MEU',
-                style: GoogleFonts.instrumentSans(
-                  fontSize: 8,
-                  fontWeight: FontWeight.w400,
-                  color: logoWordColor,
-                  letterSpacing: 8 * 0.34,
+                'SALMO ${salmo.numero}',
+                style: AppTheme.eyebrowLabel(eyebrowColor),
+              ),
+              // Miolo centralizado; encolhe se o versículo for longo demais
+              // para o card (nunca estoura).
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, c) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: c.maxWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Versículo
+                          Text(
+                            '“$verse”',
+                            style: GoogleFonts.cormorant(
+                              fontSize: 22,
+                              fontStyle: FontStyle.italic,
+                              fontWeight: FontWeight.w400,
+                              color: verseColor,
+                              height: 1.6,
+                            ),
+                          ),
+                          const SizedBox(height: AppTheme.sp4),
+
+                          // Referência
+                          Text(
+                            '${salmo.numero} · ${versicoloIdx + 1}',
+                            style: GoogleFonts.instrumentSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w400,
+                              color: eyebrowColor,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              Text(
-                'Salmo',
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 20,
-                  fontStyle: FontStyle.italic,
-                  fontWeight: FontWeight.w500,
-                  color: logoSalmoColor,
-                  height: 0.9,
-                  letterSpacing: -0.3,
-                ),
+
+              // Logotipo
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'O MEU',
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 8,
+                      fontWeight: FontWeight.w400,
+                      color: logoWordColor,
+                      letterSpacing: 8 * 0.34,
+                    ),
+                  ),
+                  Text(
+                    'Salmo',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 20,
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.w500,
+                      color: logoSalmoColor,
+                      height: 0.9,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-    );
+        ));
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// Linha de fundos. Wrap: com fonte grande quebra de linha em vez de estourar.
+@visibleForTesting
+class FundoChips extends StatelessWidget {
+  final int selected;
+  final ValueChanged<int> onChanged;
+  const FundoChips({super.key, this.selected = 0, this.onChanged = _noop});
+  static void _noop(int _) {}
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: AppTheme.sp3,
+        runSpacing: AppTheme.sp3,
+        children: List.generate(
+            _fundos.length,
+            (i) => _FundoChip(
+                  color: _fundos[i],
+                  label: _fundoLabels[i],
+                  selected: i == selected,
+                  onTap: () => onChanged(i),
+                )),
+      );
+}
 
 class _FundoChip extends StatelessWidget {
   final Color color;
@@ -354,9 +397,9 @@ class _FundoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border  = context.colorBorder;
-    final accent  = context.colorAccent;
-    final lblClr  = context.colorText;
+    final border = context.colorBorder;
+    final accent = context.colorAccent;
+    final lblClr = context.colorText;
 
     return GestureDetector(
       onTap: onTap,
@@ -397,7 +440,8 @@ class FormatoSelector extends StatelessWidget {
   final bool status;
   final ValueChanged<bool> onChanged;
 
-  const FormatoSelector({super.key, required this.status, required this.onChanged});
+  const FormatoSelector(
+      {super.key, required this.status, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -405,8 +449,14 @@ class FormatoSelector extends StatelessWidget {
       spacing: AppTheme.sp3,
       runSpacing: AppTheme.sp2,
       children: [
-        _FormatoChip(label: 'Quadrado', selected: !status, onTap: () => onChanged(false)),
-        _FormatoChip(label: 'Status 9:16', selected: status, onTap: () => onChanged(true)),
+        _FormatoChip(
+            label: 'Quadrado',
+            selected: !status,
+            onTap: () => onChanged(false)),
+        _FormatoChip(
+            label: 'Status 9:16',
+            selected: status,
+            onTap: () => onChanged(true)),
       ],
     );
   }
@@ -439,7 +489,8 @@ class _FormatoChip extends StatelessWidget {
           duration: AppTheme.durFast,
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           // Compensa a borda fina (0.5 vs 2) para a largura não mudar.
-          padding: EdgeInsets.symmetric(horizontal: AppTheme.sp4 + (selected ? 0 : 1.5)),
+          padding: EdgeInsets.symmetric(
+              horizontal: AppTheme.sp4 + (selected ? 0 : 1.5)),
           // Sem alignment: Container com alignment estica até a largura máxima.
           // O Row (min) centraliza na vertical dentro do minHeight de 48.
           decoration: BoxDecoration(
@@ -458,7 +509,8 @@ class _FormatoChip extends StatelessWidget {
               // Espaço do check sempre reservado: largura não pula ao selecionar.
               Opacity(
                 opacity: selected ? 1 : 0,
-                child: Icon(Icons.check_rounded, size: 16, color: context.colorAccentText),
+                child: Icon(Icons.check_rounded,
+                    size: 16, color: context.colorAccentText),
               ),
               const SizedBox(width: AppTheme.sp1),
               Text(
@@ -494,8 +546,8 @@ class _VersicoloOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = context.colorSurface;
-    final border  = context.colorBorder;
-    final accent  = context.colorAccent;
+    final border = context.colorBorder;
+    final accent = context.colorAccent;
     final textClr = context.colorText;
 
     return GestureDetector(
@@ -556,8 +608,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border   = context.colorBorder;
-    final muted    = context.colorMuted;
+    final border = context.colorBorder;
+    final muted = context.colorMuted;
     final titleClr = context.colorTitle;
 
     return Container(
@@ -565,14 +617,18 @@ class _Header extends StatelessWidget {
         border: Border(bottom: BorderSide(color: border, width: 0.5)),
       ),
       padding: const EdgeInsets.fromLTRB(
-        AppTheme.sp3, AppTheme.sp1 + 2, AppTheme.sp5, AppTheme.sp3,
+        AppTheme.sp3,
+        AppTheme.sp1 + 2,
+        AppTheme.sp5,
+        AppTheme.sp3,
       ),
       child: Row(
         children: [
           CircleIconButton(
             onTap: () => context.popOrGo('/salmos'),
             semanticsLabel: 'Voltar',
-            child: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: muted),
+            child:
+                Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: muted),
           ),
           const SizedBox(width: AppTheme.sp3),
           Text(
