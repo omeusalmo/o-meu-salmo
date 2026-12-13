@@ -424,6 +424,7 @@ class _FormatoChip extends StatelessWidget {
       selected: selected,
       label: 'Formato $label',
       excludeSemantics: true,
+      onTap: onTap,
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(

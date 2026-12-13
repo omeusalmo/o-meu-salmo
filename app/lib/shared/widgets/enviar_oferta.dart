@@ -29,6 +29,8 @@ class EnviarOferta extends StatelessWidget {
               button: true,
               label: 'Enviar para alguém',
               excludeSemantics: true,
+              // excludeSemantics apaga a ação do InkWell: sem isto o TalkBack lê e não aciona.
+              onTap: onEnviar,
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                 onTap: onEnviar,
@@ -59,6 +61,7 @@ class EnviarOferta extends StatelessWidget {
             button: true,
             label: 'Dispensar convite',
             excludeSemantics: true,
+            onTap: onFechar,
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onFechar,
