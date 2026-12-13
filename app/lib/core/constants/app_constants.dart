@@ -36,6 +36,9 @@ class AppConstants {
   static const String prefApoiou                = 'apoio_apoiou';
   static const String prefApoioNaoPerguntar     = 'apoio_nao_perguntar';
 
+  // Dia civil em que a oferta "Enviar para alguém" apareceu pela última vez
+  static const String prefEnviarOfertaDia = 'enviar_oferta_dia';
+
   // Jornada: dias seguidos lendo o Salmo do dia (ver data/jornada.dart)
   static const String prefJornadaUltimoDia = 'jornada_ultimo_dia';
   static const String prefJornadaDias      = 'jornada_dias';
@@ -53,6 +56,10 @@ class AppConstants {
   /// App Links verificados: em quem tem o app, o link abre direto no salmo.
   static const String siteBaseUrl = 'https://omeusalmo.com.br';
   static String urlDoSalmo(int numero) => '$siteBaseUrl/salmos/$numero';
+  /// Link que vai na mensagem do "Enviar para alguém": mesma página, com a
+  /// origem marcada para o GA4 separar quem chegou por compartilhamento.
+  static String urlDoSalmoCompartilhado(int numero) =>
+      '${urlDoSalmo(numero)}?utm_source=share&utm_medium=app&utm_campaign=enviar';
   static const String urlPrivacidade = '$siteBaseUrl/privacy_policy.html';
 
   /// applicationId do módulo Android (android/app/build.gradle.kts).

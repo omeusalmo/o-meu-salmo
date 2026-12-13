@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import '../../core/constants/app_constants.dart';
+import '../../core/compartilhar/enviar_para_alguem.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,6 +42,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
   int _versicoloIdx = 0;
   int _fundoIdx = 0;
   bool _sharing = false;
+  bool _status = false; // false: 1:1, true: 9:16 (Status do WhatsApp)
 
   Future<void> _share(Salmo salmo) async {
     if (_sharing) return;
@@ -52,23 +53,21 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
           _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return;
 
-      final image = await boundary.toImage(pixelRatio: 3.0);
+      // 9:16 sai em 1080x1920 (o tamanho que o Status pede); 1:1 mantém 3x.
+      final image = await boundary.toImage(
+          pixelRatio: _status ? 1080 / boundary.size.width : 3.0);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) return;
 
       final png = bytes.buffer.asUint8List();
       if (salmo.versiculos.isEmpty) return;
       final idx = _versicoloIdx.clamp(0, salmo.versiculos.length - 1);
-      final verse = salmo.versiculos[idx];
       final refStr = 'Salmo ${salmo.numero} · ${idx + 1}';
 
       final result = await SharePlus.instance.share(
         ShareParams(
           files: [XFile.fromData(png, mimeType: 'image/png', name: 'salmo_${salmo.numero}.png')],
-          // A URL fecha o laço: quem recebe a imagem tem como chegar ao app.
-          // Linha própria e sem pontuação depois, senão o ponto final entra no
-          // link em vários clientes de mensagem.
-          text: '"$verse"\n— $refStr\n\n${AppConstants.urlDoSalmo(salmo.numero)}',
+          text: mensagemEnviar(salmo.numero),
           subject: refStr,
         ),
       );
@@ -79,6 +78,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
           salmo.numero,
           _versicoloIdx,
           _fundoLabels[_fundoIdx],
+          format: _status ? 'status_9x16' : 'square',
         );
       }
     } catch (_) {
@@ -112,6 +112,8 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
                   versicoloIdx: _versicoloIdx,
                   fundoIdx: _fundoIdx,
                   sharing: _sharing,
+                  status: _status,
+                  onStatusChanged: (v) => setState(() => _status = v),
                   onVersicoloChanged: (i) => setState(() => _versicoloIdx = i),
                   onFundoChanged: (i) => setState(() => _fundoIdx = i),
                   onShare: () => _share(salmo),
@@ -130,6 +132,8 @@ class _CompositorBody extends StatelessWidget {
   final int versicoloIdx;
   final int fundoIdx;
   final bool sharing;
+  final bool status;
+  final ValueChanged<bool> onStatusChanged;
   final ValueChanged<int> onVersicoloChanged;
   final ValueChanged<int> onFundoChanged;
   final VoidCallback onShare;
@@ -140,6 +144,8 @@ class _CompositorBody extends StatelessWidget {
     required this.versicoloIdx,
     required this.fundoIdx,
     required this.sharing,
+    required this.status,
+    required this.onStatusChanged,
     required this.onVersicoloChanged,
     required this.onFundoChanged,
     required this.onShare,
@@ -160,15 +166,39 @@ class _CompositorBody extends StatelessWidget {
               children: [
                 const SizedBox(height: AppTheme.sp4),
 
-                // Preview 1:1
-                AspectRatio(
-                  aspectRatio: 1,
-                  child: RepaintBoundary(
-                    key: cardKey,
-                    child: _ShareCard(
-                      salmo: salmo,
-                      versicoloIdx: versicoloIdx,
-                      fundo: _fundos[fundoIdx],
+                const EyebrowLabel('Formato'),
+                const SizedBox(height: AppTheme.sp3),
+                Row(
+                  children: [
+                    _FormatoChip(
+                      label: 'Quadrado',
+                      selected: !status,
+                      onTap: () => onStatusChanged(false),
+                    ),
+                    const SizedBox(width: AppTheme.sp3),
+                    _FormatoChip(
+                      label: 'Status 9:16',
+                      selected: status,
+                      onTap: () => onStatusChanged(true),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTheme.sp4),
+
+                // Preview. 9:16 a 300 de largura para o PNG sair nítido.
+                Center(
+                  child: SizedBox(
+                    width: status ? 300 : null,
+                    child: AspectRatio(
+                      aspectRatio: status ? 9 / 16 : 1,
+                      child: RepaintBoundary(
+                        key: cardKey,
+                        child: _ShareCard(
+                          salmo: salmo,
+                          versicoloIdx: versicoloIdx,
+                          fundo: _fundos[fundoIdx],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -369,6 +399,55 @@ class _FundoChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FormatoChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FormatoChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.colorAccent;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Formato $label',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppTheme.durFast,
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? accent.withAlpha(26) : context.colorSurface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            border: Border.all(
+              color: selected ? accent : context.colorBorder,
+              width: selected ? 1 : 0.5,
+            ),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.instrumentSans(
+              fontSize: 14,
+              color: selected ? context.colorAccentText : context.colorText,
+              fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+            ),
+          ),
+        ),
       ),
     );
   }

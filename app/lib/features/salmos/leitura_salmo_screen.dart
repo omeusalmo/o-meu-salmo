@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/analytics/analytics_service.dart';
 import '../../core/apoio/apoio_service.dart';
+import '../../core/compartilhar/enviar_para_alguem.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/colecao.dart';
@@ -18,6 +21,7 @@ import '../../data/providers/settings_provider.dart';
 import '../../shared/horario.dart';
 import '../../shared/widgets/audio_player_bar.dart';
 import '../../shared/widgets/circle_icon_button.dart';
+import '../../shared/widgets/enviar_oferta.dart';
 import '../../shared/widgets/eyebrow_label.dart';
 import '../../shared/widgets/error_state_view.dart';
 import '../../shared/widgets/tema_chip.dart';
@@ -50,12 +54,26 @@ class _LeituraSalmoScreenState extends ConsumerState<LeituraSalmoScreen> {
   /// dispose, porque ler o catálogo é assíncrono e o dispose não espera.
   bool _colecaoSensivel = false;
 
+  /// "Enviar para alguém": uma tentativa por visita (e no máximo uma exibição
+  /// por dia, ver [podeOferecerEnviar]).
+  bool _ofertaTentada = false;
+  bool _ofertaVisivel = false;
+  Timer? _timerJornada;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       AnalyticsService.instance.logPsalmOpened(widget.numero);
-      ref.read(jornadaProvider.notifier).registrarLeitura(widget.numero);
+      final doDia = await ref
+          .read(jornadaProvider.notifier)
+          .registrarLeitura(widget.numero);
+      // Dia da Jornada cumprido: oferece depois do mesmo piso de leitura que
+      // vale para psalm_read_complete, nunca na abertura da tela.
+      if (doDia && mounted) {
+        _timerJornada = Timer(const Duration(seconds: _segundosMinimos),
+            () => _oferecerEnviar('jornada'));
+      }
     });
     // O pedido de avaliação ficava aqui, num Future.delayed de 10 segundos: ele
     // aparecia no meio da leitura, inclusive na coleção de Luto. Agora nada é
@@ -76,8 +94,17 @@ class _LeituraSalmoScreenState extends ConsumerState<LeituraSalmoScreen> {
     }
   }
 
+  Future<void> _oferecerEnviar(String gatilho) async {
+    if (_ofertaTentada || !mounted) return;
+    _ofertaTentada = true;
+    if (!await podeOferecerEnviar() || !mounted) return;
+    setState(() => _ofertaVisivel = true);
+    AnalyticsService.instance.logSendOfferShown(widget.numero, gatilho);
+  }
+
   @override
   void dispose() {
+    _timerJornada?.cancel();
     // psalm_opened mede intenção (dispara no primeiro frame). Este mede
     // leitura, e é o proxy honesto de ativação.
     final segundos = DateTime.now().difference(_abertaEm).inSeconds;
@@ -106,6 +133,7 @@ class _LeituraSalmoScreenState extends ConsumerState<LeituraSalmoScreen> {
       if (audio.duration <= Duration.zero) return;
       if (audio.position >= audio.duration - const Duration(seconds: 2)) {
         _audioConcluido = true;
+        _oferecerEnviar('audio');
       }
     });
 
@@ -117,7 +145,11 @@ class _LeituraSalmoScreenState extends ConsumerState<LeituraSalmoScreen> {
       ),
       data: (salmo) => salmo == null
           ? _NotFoundView(numero: widget.numero)
-          : _LeituraSalmoView(salmo: salmo),
+          : _LeituraSalmoView(
+              salmo: salmo,
+              ofertaVisivel: _ofertaVisivel,
+              onOfertaFechar: () => setState(() => _ofertaVisivel = false),
+            ),
     );
   }
 }
@@ -128,8 +160,14 @@ class _LeituraSalmoScreenState extends ConsumerState<LeituraSalmoScreen> {
 
 class _LeituraSalmoView extends ConsumerWidget {
   final Salmo salmo;
+  final bool ofertaVisivel;
+  final VoidCallback onOfertaFechar;
 
-  const _LeituraSalmoView({required this.salmo});
+  const _LeituraSalmoView({
+    required this.salmo,
+    required this.ofertaVisivel,
+    required this.onOfertaFechar,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -147,6 +185,15 @@ class _LeituraSalmoView extends ConsumerWidget {
               onFavoritoTap: () => _toggleFavorito(context, ref, isFav),
             ),
             Expanded(child: _Body(salmo: salmo)),
+            if (ofertaVisivel)
+              EnviarOferta(
+                onFechar: onOfertaFechar,
+                onEnviar: () {
+                  AnalyticsService.instance.logSendOfferTapped(salmo.numero);
+                  onOfertaFechar();
+                  context.push('/compositor?numero=${salmo.numero}');
+                },
+              ),
             AudioPlayerBar(audioPath: salmo.audio),
           ],
         ),
