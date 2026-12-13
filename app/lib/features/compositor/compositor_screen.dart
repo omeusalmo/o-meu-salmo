@@ -168,14 +168,16 @@ class _CompositorBody extends StatelessWidget {
 
                 const EyebrowLabel('Formato'),
                 const SizedBox(height: AppTheme.sp3),
-                Row(
+                // Wrap: com fonte 2.0x os dois chips não cabem numa linha.
+                Wrap(
+                  spacing: AppTheme.sp3,
+                  runSpacing: AppTheme.sp2,
                   children: [
                     _FormatoChip(
                       label: 'Quadrado',
                       selected: !status,
                       onTap: () => onStatusChanged(false),
                     ),
-                    const SizedBox(width: AppTheme.sp3),
                     _FormatoChip(
                       label: 'Status 9:16',
                       selected: status,
@@ -435,18 +437,29 @@ class _FormatoChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? accent.withAlpha(26) : context.colorSurface,
             borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            // 2px como no _FundoChip; o check dá um sinal que não é só cor
+            // (no escuro, borda selecionada x não selecionada fica em 2.25:1).
             border: Border.all(
               color: selected ? accent : context.colorBorder,
-              width: selected ? 1 : 0.5,
+              width: selected ? 2 : 0.5,
             ),
           ),
-          child: Text(
-            label,
-            style: GoogleFonts.instrumentSans(
-              fontSize: 14,
-              color: selected ? context.colorAccentText : context.colorText,
-              fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                Icon(Icons.check_rounded, size: 16, color: context.colorAccentText),
+                const SizedBox(width: AppTheme.sp1),
+              ],
+              Text(
+                label,
+                style: GoogleFonts.instrumentSans(
+                  fontSize: 14,
+                  color: selected ? context.colorAccentText : context.colorText,
+                  fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                ),
+              ),
+            ],
           ),
         ),
       ),
