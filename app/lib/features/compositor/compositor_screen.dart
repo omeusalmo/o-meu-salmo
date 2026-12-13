@@ -168,23 +168,7 @@ class _CompositorBody extends StatelessWidget {
 
                 const EyebrowLabel('Formato'),
                 const SizedBox(height: AppTheme.sp3),
-                // Wrap: com fonte 2.0x os dois chips não cabem numa linha.
-                Wrap(
-                  spacing: AppTheme.sp3,
-                  runSpacing: AppTheme.sp2,
-                  children: [
-                    _FormatoChip(
-                      label: 'Quadrado',
-                      selected: !status,
-                      onTap: () => onStatusChanged(false),
-                    ),
-                    _FormatoChip(
-                      label: 'Status 9:16',
-                      selected: status,
-                      onTap: () => onStatusChanged(true),
-                    ),
-                  ],
-                ),
+                FormatoSelector(status: status, onChanged: onStatusChanged),
                 const SizedBox(height: AppTheme.sp4),
 
                 // Preview. 9:16 a 300 de largura para o PNG sair nítido.
@@ -406,6 +390,28 @@ class _FundoChip extends StatelessWidget {
   }
 }
 
+/// Seletor de formato. Wrap: com fonte grande/tela estreita o 2º chip quebra
+/// de linha em vez de estourar ou esticar.
+@visibleForTesting
+class FormatoSelector extends StatelessWidget {
+  final bool status;
+  final ValueChanged<bool> onChanged;
+
+  const FormatoSelector({super.key, required this.status, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: AppTheme.sp3,
+      runSpacing: AppTheme.sp2,
+      children: [
+        _FormatoChip(label: 'Quadrado', selected: !status, onTap: () => onChanged(false)),
+        _FormatoChip(label: 'Status 9:16', selected: status, onTap: () => onChanged(true)),
+      ],
+    );
+  }
+}
+
 class _FormatoChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -432,8 +438,10 @@ class _FormatoChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppTheme.durFast,
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp4),
-          alignment: Alignment.center,
+          // Compensa a borda fina (0.5 vs 2) para a largura não mudar.
+          padding: EdgeInsets.symmetric(horizontal: AppTheme.sp4 + (selected ? 0 : 1.5)),
+          // Sem alignment: Container com alignment estica até a largura máxima.
+          // O Row (min) centraliza na vertical dentro do minHeight de 48.
           decoration: BoxDecoration(
             color: selected ? accent.withAlpha(26) : context.colorSurface,
             borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -447,16 +455,19 @@ class _FormatoChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (selected) ...[
-                Icon(Icons.check_rounded, size: 16, color: context.colorAccentText),
-                const SizedBox(width: AppTheme.sp1),
-              ],
+              // Espaço do check sempre reservado: largura não pula ao selecionar.
+              Opacity(
+                opacity: selected ? 1 : 0,
+                child: Icon(Icons.check_rounded, size: 16, color: context.colorAccentText),
+              ),
+              const SizedBox(width: AppTheme.sp1),
               Text(
                 label,
                 style: GoogleFonts.instrumentSans(
                   fontSize: 14,
                   color: selected ? context.colorAccentText : context.colorText,
-                  fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                  // Peso fixo: trocar o peso mudaria a largura do chip.
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
