@@ -260,12 +260,19 @@ class ShareCard extends StatelessWidget {
 
     final isLightBg = fundo.computeLuminance() > 0.5;
     final verseColor = isLightBg ? AppColors.goldInk : AppColors.gold;
-    final eyebrowColor = isLightBg ? AppColors.dayMuted : AppColors.cobalt400;
+    final eyebrowColor = isLightBg
+        ? AppColors.dayMuted
+        : fundo == AppColors.cobalt500
+            ? AppColors.nightCream
+            : AppColors.cobalt400;
     final logoWordColor = isLightBg
         ? AppColors.dayTitle.withAlpha(153)
         : AppColors.nightCream.withAlpha(153);
-    final logoSalmoColor =
-        isLightBg ? AppColors.cobalt500 : AppColors.cobalt400;
+    final logoSalmoColor = isLightBg
+        ? AppColors.cobalt500
+        : fundo == AppColors.cobalt500
+            ? AppColors.nightCream
+            : AppColors.cobalt400;
 
     return MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
