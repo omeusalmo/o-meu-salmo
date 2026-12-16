@@ -10,11 +10,14 @@ String mensagemEnviar(int numero) =>
     '${AppConstants.urlDoSalmoCompartilhado(numero)}';
 
 /// A oferta "Enviar para alguém" aparece no máximo uma vez por dia civil.
-/// Grava na hora de mostrar: quem fecha o app e volta não vê de novo.
+/// Só consulta: quem chama grava com [marcarOfertaEnviar] quando o convite
+/// de fato aparece, senão fechar a tela no meio gastaria a cota à toa.
 Future<bool> podeOferecerEnviar([DateTime? agora]) async {
-  final dia = diaCivil(agora ?? DateTime.now());
   final p = await SharedPreferences.getInstance();
-  if (p.getInt(AppConstants.prefEnviarOfertaDia) == dia) return false;
-  await p.setInt(AppConstants.prefEnviarOfertaDia, dia);
-  return true;
+  return p.getInt(AppConstants.prefEnviarOfertaDia) != diaCivil(agora ?? DateTime.now());
+}
+
+Future<void> marcarOfertaEnviar([DateTime? agora]) async {
+  final p = await SharedPreferences.getInstance();
+  await p.setInt(AppConstants.prefEnviarOfertaDia, diaCivil(agora ?? DateTime.now()));
 }

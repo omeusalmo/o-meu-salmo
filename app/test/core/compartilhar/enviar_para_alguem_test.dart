@@ -11,6 +11,9 @@ void main() {
     final amanha = DateTime(2026, 12, 14, 0, 1);
 
     expect(await podeOferecerEnviar(manha), isTrue);
+    // Consultar não gasta a cota: só marcar gasta.
+    expect(await podeOferecerEnviar(manha), isTrue);
+    await marcarOfertaEnviar(manha);
     expect(await podeOferecerEnviar(noite), isFalse);
     expect(await podeOferecerEnviar(amanha), isTrue);
   });
