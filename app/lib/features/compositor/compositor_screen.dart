@@ -178,14 +178,24 @@ class _CompositorBody extends StatelessWidget {
                 Center(
                   child: SizedBox(
                     width: status ? 300 : null,
-                    child: AspectRatio(
-                      aspectRatio: status ? 9 / 16 : 1,
-                      child: RepaintBoundary(
-                        key: cardKey,
-                        child: ShareCard(
-                          salmo: salmo,
-                          versicoloIdx: versicoloIdx,
-                          fundo: _fundos[fundoIdx],
+                    // Borda fora do RepaintBoundary: não entra no PNG exportado.
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        border: _fundos[fundoIdx] ==
+                                Theme.of(context).scaffoldBackgroundColor
+                            ? Border.all(color: context.colorMuted)
+                            : null,
+                      ),
+                      child: AspectRatio(
+                        aspectRatio: status ? 9 / 16 : 1,
+                        child: RepaintBoundary(
+                          key: cardKey,
+                          child: ShareCard(
+                            salmo: salmo,
+                            versicoloIdx: versicoloIdx,
+                            fundo: _fundos[fundoIdx],
+                          ),
                         ),
                       ),
                     ),
@@ -259,15 +269,22 @@ class ShareCard extends StatelessWidget {
         : '';
 
     final isLightBg = fundo.computeLuminance() > 0.5;
-    final verseColor = isLightBg ? AppColors.goldInk : AppColors.gold;
+    final isCobalt = fundo == AppColors.cobalt500;
+    final verseColor = isLightBg
+        ? AppColors.goldInk
+        : isCobalt
+            ? AppColors.goldOnCobalt
+            : AppColors.gold;
     final eyebrowColor = isLightBg
         ? AppColors.dayMuted
-        : fundo == AppColors.cobalt500
+        : isCobalt
             ? AppColors.nightCream
-            : AppColors.cobalt400;
+            : AppColors.cobalt350;
     final logoWordColor = isLightBg
         ? AppColors.dayTitle.withAlpha(153)
-        : AppColors.nightCream.withAlpha(153);
+        : isCobalt
+            ? AppColors.nightCream
+            : AppColors.nightCream.withAlpha(153);
     final logoSalmoColor = isLightBg
         ? AppColors.cobalt500
         : fundo == AppColors.cobalt500
@@ -276,91 +293,99 @@ class ShareCard extends StatelessWidget {
 
     return MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-        child: Container(
-          width: double.infinity,
-          height: double.infinity,
-          color: fundo,
-          padding: const EdgeInsets.all(AppTheme.sp8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Eyebrow
-              Text(
-                'SALMO ${salmo.numero}',
-                style: AppTheme.eyebrowLabel(eyebrowColor),
-              ),
-              // Miolo centralizado; encolhe se o versículo for longo demais
-              // para o card (nunca estoura).
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, c) => FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: c.maxWidth,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Versículo
-                          Text(
-                            '“$verse”',
-                            style: GoogleFonts.cormorant(
-                              fontSize: 22,
-                              fontStyle: FontStyle.italic,
-                              fontWeight: FontWeight.w400,
-                              color: verseColor,
-                              height: 1.6,
+        child: LayoutBuilder(builder: (context, box) {
+          // Status 9:16: zona segura do WhatsApp (barra/avatar no topo,
+          // campo de resposta embaixo) = 11% da altura.
+          final vPad = box.maxHeight > box.maxWidth * 1.2
+              ? box.maxHeight * 0.11
+              : AppTheme.sp8;
+          return Container(
+            width: double.infinity,
+            height: double.infinity,
+            color: fundo,
+            padding:
+                EdgeInsets.symmetric(horizontal: AppTheme.sp8, vertical: vPad),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Eyebrow
+                Text(
+                  'SALMO ${salmo.numero}',
+                  style: AppTheme.eyebrowLabel(eyebrowColor),
+                ),
+                // Miolo centralizado; encolhe se o versículo for longo demais
+                // para o card (nunca estoura).
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, c) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        width: c.maxWidth,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Versículo
+                            Text(
+                              '“$verse”',
+                              style: GoogleFonts.cormorant(
+                                fontSize: 22,
+                                fontStyle: FontStyle.italic,
+                                fontWeight: FontWeight.w400,
+                                color: verseColor,
+                                height: 1.6,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: AppTheme.sp4),
+                            const SizedBox(height: AppTheme.sp4),
 
-                          // Referência
-                          Text(
-                            '${salmo.numero} · ${versicoloIdx + 1}',
-                            style: GoogleFonts.instrumentSans(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w400,
-                              color: eyebrowColor,
-                              letterSpacing: 1.5,
+                            // Referência
+                            Text(
+                              '${salmo.numero} · ${versicoloIdx + 1}',
+                              style: GoogleFonts.instrumentSans(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                                color: eyebrowColor,
+                                letterSpacing: 1.5,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
-              // Logotipo
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'O MEU',
-                    style: GoogleFonts.instrumentSans(
-                      fontSize: 8,
-                      fontWeight: FontWeight.w400,
-                      color: logoWordColor,
-                      letterSpacing: 8 * 0.34,
+                // Logotipo
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'O MEU',
+                      style: GoogleFonts.instrumentSans(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w400,
+                        color: logoWordColor,
+                        letterSpacing: 10 * 0.34,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Salmo',
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 20,
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w500,
-                      color: logoSalmoColor,
-                      height: 0.9,
-                      letterSpacing: -0.3,
+                    Text(
+                      'Salmo',
+                      style: GoogleFonts.playfairDisplay(
+                        fontSize: 20,
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w500,
+                        color: logoSalmoColor,
+                        height: 0.9,
+                        letterSpacing: -0.3,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ));
+                  ],
+                ),
+              ],
+            ),
+          );
+        }));
   }
 }
 
@@ -438,7 +463,7 @@ class _FundoChip extends StatelessWidget {
           Text(
             label,
             style: GoogleFonts.instrumentSans(
-              fontSize: 10,
+              fontSize: 13,
               color: selected ? accent : lblClr,
               fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
             ),
@@ -492,6 +517,8 @@ class _FormatoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = context.colorAccent;
+    final checkSize =
+        MediaQuery.textScalerOf(context).scale(16).clamp(16.0, 24.0);
 
     return Semantics(
       button: true,
@@ -522,11 +549,12 @@ class _FormatoChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Espaço do check sempre reservado: largura não pula ao selecionar.
+              // Espaço do check reservado dos dois lados: largura não pula e o
+              // rótulo fica centralizado.
               Opacity(
                 opacity: selected ? 1 : 0,
                 child: Icon(Icons.check_rounded,
-                    size: 16, color: context.colorAccentText),
+                    size: checkSize, color: context.colorAccentText),
               ),
               const SizedBox(width: AppTheme.sp1),
               Text(
@@ -538,6 +566,8 @@ class _FormatoChip extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
+              const SizedBox(width: AppTheme.sp1),
+              SizedBox(width: checkSize),
             ],
           ),
         ),

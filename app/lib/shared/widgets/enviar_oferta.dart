@@ -15,6 +15,9 @@ class EnviarOferta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
 
+    final scaler = MediaQuery.textScalerOf(context);
+    double ico(double b) => scaler.scale(b).clamp(b, 24.0);
+
     return Container(
       margin: const EdgeInsets.fromLTRB(AppTheme.sp5, 0, AppTheme.sp5, AppTheme.sp2),
       decoration: BoxDecoration(
@@ -40,7 +43,7 @@ class EnviarOferta extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp4),
                     child: Row(
                       children: [
-                        Icon(Icons.ios_share_rounded, size: 16, color: context.colorAccentText),
+                        Icon(Icons.ios_share_rounded, size: ico(16), color: context.colorAccentText),
                         const SizedBox(width: AppTheme.sp3),
                         Text(
                           'Enviar para alguém',
@@ -68,7 +71,7 @@ class EnviarOferta extends StatelessWidget {
               child: SizedBox(
                 width: 48,
                 height: 48,
-                child: Icon(Icons.close_rounded, size: 18, color: context.colorMuted),
+                child: Icon(Icons.close_rounded, size: ico(18), color: context.colorMuted),
               ),
             ),
           ),
