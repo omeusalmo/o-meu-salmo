@@ -47,6 +47,7 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
   String? _currentPath;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<bool>? _playingSub;
+  StreamSubscription<ProcessingState>? _processingSub;
 
   @override
   AudioState build() {
@@ -77,6 +78,16 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
       state = state.copyWith(isPlaying: playing);
     });
 
+    // Fim do áudio: just_audio mantém playing=true em "completed". Emite a
+    // posição final (a tela de leitura detecta o fim por ela) e volta ao início.
+    _processingSub = _player.processingStateStream.listen((ps) async {
+      if (ps != ProcessingState.completed) return;
+      state = state.copyWith(isPlaying: false, position: state.duration);
+      await _player.pause();
+      await _player.seek(Duration.zero);
+      state = state.copyWith(position: Duration.zero);
+    });
+
     // Limpa player quando o provider é descartado (navegação sai da tela).
     // Cancela as subscriptions primeiro — sem isso, um evento de posição que
     // chegue bem na hora do dispose tentaria atualizar state depois do
@@ -84,6 +95,7 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
     ref.onDispose(() {
       _positionSub?.cancel();
       _playingSub?.cancel();
+      _processingSub?.cancel();
       _player.dispose();
     });
 
