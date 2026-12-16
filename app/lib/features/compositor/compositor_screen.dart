@@ -404,9 +404,14 @@ class _FundoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = context.colorBorder;
+    // colorBorder (1.6:1 no escuro) não chega a 3:1 (WCAG 1.4.11) e a amostra
+    // "Noite" some no fundo. Em repouso usa colorMuted, que passa nos dois modos.
+    final border = context.colorMuted;
     final accent = context.colorAccent;
     final lblClr = context.colorText;
+    final check = color.computeLuminance() > 0.5
+        ? AppColors.dayTitle
+        : AppColors.nightCream;
 
     return GestureDetector(
       onTap: onTap,
@@ -421,9 +426,13 @@ class _FundoChip extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppTheme.radiusSm),
               border: Border.all(
                 color: selected ? accent : border,
-                width: selected ? 2 : 0.5,
+                width: selected ? 2 : 1,
               ),
             ),
+            // Check: a seleção não depende só de cor (igual ao _FormatoChip).
+            child: selected
+                ? Icon(Icons.check_rounded, size: 20, color: check)
+                : null,
           ),
           const SizedBox(height: AppTheme.sp1 + 2),
           Text(
