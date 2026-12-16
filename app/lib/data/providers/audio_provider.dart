@@ -127,6 +127,9 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
 
     state = AudioState(isLoading: true, path: audioPath);
     try {
+      // Para o áudio anterior: setAudioSource mantém playing=true e a faixa
+      // nova começaria sozinha, com o estado do app dizendo "parado".
+      await _player.stop();
       // Timeout evita spinner eterno no botão play se um MP3 travar o decoder.
       final dur = await _player
           .setAudioSource(
