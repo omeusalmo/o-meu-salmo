@@ -14,6 +14,15 @@ class AudioState {
   final bool isAvailable; // false quando salmo.audio está vazio ou arquivo ausente
   final Duration position;
   final Duration duration;
+  /// Asset carregado (ex.: "audios/salmo_023.mp3"). Permite à tela saber de
+  /// qual salmo é o áudio global.
+  final String? path;
+
+  /// Número do salmo do áudio carregado, ou null.
+  int? get numero {
+    final m = RegExp(r'salmo_(\d+)').firstMatch(path ?? '');
+    return m == null ? null : int.parse(m.group(1)!);
+  }
 
   const AudioState({
     this.isPlaying = false,
@@ -22,6 +31,7 @@ class AudioState {
     this.isAvailable = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
+    this.path,
   });
 
   AudioState copyWith({
@@ -39,6 +49,7 @@ class AudioState {
         isAvailable: isAvailable ?? this.isAvailable,
         position: position ?? this.position,
         duration: duration ?? this.duration,
+        path: path,
       );
 }
 
@@ -114,7 +125,7 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
       return;
     }
 
-    state = const AudioState(isLoading: true);
+    state = AudioState(isLoading: true, path: audioPath);
     try {
       // Timeout evita spinner eterno no botão play se um MP3 travar o decoder.
       final dur = await _player
@@ -125,6 +136,7 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
       state = AudioState(
         isAvailable: true,
         duration: dur ?? Duration.zero,
+        path: audioPath,
       );
     } catch (_) {
       // Arquivo ausente no bundle — degradação silenciosa até os MP3 chegarem

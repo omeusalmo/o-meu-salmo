@@ -99,6 +99,7 @@ class _LeituraSalmoScreenState extends ConsumerState<LeituraSalmoScreen> {
     _ofertaTentada = true;
     if (!await podeOferecerEnviar() || !mounted) return;
     setState(() => _ofertaVisivel = true);
+    await marcarOfertaEnviar();
     AnalyticsService.instance.logSendOfferShown(widget.numero, gatilho);
   }
 
@@ -131,6 +132,8 @@ class _LeituraSalmoScreenState extends ConsumerState<LeituraSalmoScreen> {
     // não encosta exatamente na duração.
     ref.listen<AudioState>(audioPlayerProvider, (_, audio) {
       if (audio.duration <= Duration.zero) return;
+      // Player é global: com duas leituras empilhadas, só a do salmo tocando reage.
+      if (audio.numero != widget.numero) return;
       if (audio.position >= audio.duration - const Duration(seconds: 2)) {
         _audioConcluido = true;
         _oferecerEnviar('audio');
