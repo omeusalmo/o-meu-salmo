@@ -48,6 +48,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
   Future<void> _share(Salmo salmo) async {
     if (_sharing) return;
     setState(() => _sharing = _preparing = true);
+    final relogio = Stopwatch()..start();
 
     try {
       final boundary =
@@ -61,6 +62,9 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
       if (bytes == null) return;
 
       final png = bytes.buffer.asUint8List();
+      // Tempo mínimo de exibição do "Preparando imagem…" (só se acabou antes).
+      final falta = 400 - relogio.elapsedMilliseconds;
+      if (falta > 0) await Future<void>.delayed(Duration(milliseconds: falta));
       if (mounted) setState(() => _preparing = false);
       if (salmo.versiculos.isEmpty) return;
       final idx = _versicoloIdx.clamp(0, salmo.versiculos.length - 1);
@@ -164,68 +168,79 @@ class _CompositorBody extends StatelessWidget {
       children: [
         const _Header(),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: AppTheme.sp4),
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: AppTheme.sp4),
 
-                const EyebrowLabel('Formato'),
-                const SizedBox(height: AppTheme.sp3),
-                FormatoSelector(status: status, onChanged: onStatusChanged),
-                const SizedBox(height: AppTheme.sp4),
+                  const EyebrowLabel('Formato'),
+                  const SizedBox(height: AppTheme.sp3),
+                  FormatoSelector(status: status, onChanged: onStatusChanged),
+                  const SizedBox(height: AppTheme.sp4),
 
-                // Preview. 9:16 a 300 de largura para o PNG sair nítido.
-                Center(
-                  child: SizedBox(
-                    width: status ? 300 : null,
-                    // Borda fora do RepaintBoundary: não entra no PNG exportado.
-                    child: DecoratedBox(
-                      position: DecorationPosition.foreground,
-                      decoration: BoxDecoration(
-                        border: _fundos[fundoIdx] ==
-                                Theme.of(context).scaffoldBackgroundColor
-                            ? Border.all(color: context.colorMuted)
-                            : null,
+                  // Preview 9:16 limitado a 55% da área rolável para "Fundo" caber
+                  // sem rolar. O PNG não depende disso: _share exporta com
+                  // pixelRatio = 1080 / largura, então sai 1080x1920 sempre.
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: status ? 300 : double.infinity,
+                        maxHeight:
+                            status ? box.maxHeight * 0.55 : double.infinity,
                       ),
-                      child: AspectRatio(
-                        aspectRatio: status ? 9 / 16 : 1,
-                        child: RepaintBoundary(
-                          key: cardKey,
-                          child: ShareCard(
-                            salmo: salmo,
-                            versicoloIdx: versicoloIdx,
-                            fundo: _fundos[fundoIdx],
+                      // Borda fora do RepaintBoundary: não entra no PNG exportado.
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          border: _fundos[fundoIdx] ==
+                                  Theme.of(context).scaffoldBackgroundColor
+                              ? Border.all(color: context.colorMuted)
+                              : null,
+                        ),
+                        child: AspectRatio(
+                          aspectRatio: status ? 9 / 16 : 1,
+                          child: RepaintBoundary(
+                            key: cardKey,
+                            child: ShareCard(
+                              salmo: salmo,
+                              versicoloIdx: versicoloIdx,
+                              fundo: _fundos[fundoIdx],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
 
-                const SizedBox(height: AppTheme.sp6),
+                  const SizedBox(height: AppTheme.sp6),
 
-                const EyebrowLabel('Fundo'),
-                const SizedBox(height: AppTheme.sp3),
-                FundoChips(
-                  selected: fundoIdx,
-                  onChanged: onFundoChanged,
-                ),
+                  const EyebrowLabel('Fundo'),
+                  const SizedBox(height: AppTheme.sp3),
+                  FundoChips(
+                    selected: fundoIdx,
+                    onChanged: onFundoChanged,
+                  ),
 
-                const SizedBox(height: AppTheme.sp6),
+                  const SizedBox(height: AppTheme.sp6),
 
-                const EyebrowLabel('Versículo'),
-                const SizedBox(height: AppTheme.sp3),
-                ...salmo.versiculos.asMap().entries.map((e) => _VersicoloOption(
-                      index: e.key,
-                      texto: e.value,
-                      selected: e.key == versicoloIdx,
-                      onTap: () => onVersicoloChanged(e.key),
-                    )),
+                  const EyebrowLabel('Versículo'),
+                  const SizedBox(height: AppTheme.sp3),
+                  ...salmo.versiculos
+                      .asMap()
+                      .entries
+                      .map((e) => _VersicoloOption(
+                            index: e.key,
+                            texto: e.value,
+                            selected: e.key == versicoloIdx,
+                            onTap: () => onVersicoloChanged(e.key),
+                          )),
 
-                const SizedBox(height: AppTheme.sp8),
-              ],
+                  const SizedBox(height: AppTheme.sp8),
+                ],
+              ),
             ),
           ),
         ),
@@ -731,11 +746,13 @@ class ShareButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 preparing
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.5,
+                    ? SizedBox.square(
+                        key: const Key('share_spinner'),
+                        dimension: MediaQuery.textScalerOf(context)
+                            .scale(16)
+                            .clamp(16.0, 24.0),
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2,
                           color: AppColors.nightCream,
                         ),
                       )
