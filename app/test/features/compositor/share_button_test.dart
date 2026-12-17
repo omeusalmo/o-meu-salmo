@@ -40,8 +40,8 @@ void main() {
     expect((sp.center.dy - tx.center.dy).abs(), lessThan(2));
   });
 
-  testWidgets('prévia 9:16 <= 55% da área em 412x915', (t) async {
-    t.view.physicalSize = const Size(412, 915);
+  Future<void> abre(WidgetTester t, Size tela, {bool status = true}) async {
+    t.view.physicalSize = tela;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(ProviderScope(
@@ -57,13 +57,33 @@ void main() {
       child: const MaterialApp(home: CompositorScreen(numero: 1)),
     ));
     await t.pumpAndSettle();
-    await t.tap(find.text('Status 9:16'));
-    await t.pumpAndSettle();
-    final card = t.getSize(find.byType(ShareCard));
-    expect(card.height, lessThanOrEqualTo(915 * 0.55));
-    expect(card.width / card.height, closeTo(9 / 16, 0.001));
-    // "Fundo" visível sem rolar.
+    if (status) {
+      await t.tap(find.text('Status 9:16'));
+      await t.pumpAndSettle();
+    }
+  }
+
+  testWidgets('prévia 9:16 <= 55% da área em 412x915', (t) async {
+    await abre(t, const Size(412, 915));
+    final previa = t.getSize(find
+        .ancestor(of: find.byType(ShareCard), matching: find.byType(FittedBox))
+        .first);
+    expect(previa.height, lessThanOrEqualTo(915 * 0.55));
+    expect(previa.width / previa.height, closeTo(9 / 16, 0.001));
     expect(t.getRect(find.byType(FundoChips)).bottom,
         lessThan(t.getRect(find.byType(ShareButton)).top));
+  });
+
+  testWidgets('card tem o mesmo tamanho lógico com tela pequena e grande',
+      (t) async {
+    for (final tela in [const Size(412, 915), const Size(800, 1600)]) {
+      await abre(t, tela);
+      expect(t.getSize(find.byType(ShareCard)),
+          const Size(kCardLargura, kCardAltura916));
+      await t.tap(find.text('Quadrado'));
+      await t.pumpAndSettle();
+      expect(t.getSize(find.byType(ShareCard)),
+          const Size(kCardLargura, kCardLargura));
+    }
   });
 }

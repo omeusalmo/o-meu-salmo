@@ -48,6 +48,8 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
   Future<void> _share(Salmo salmo) async {
     if (_sharing) return;
     setState(() => _sharing = _preparing = true);
+    // O mínimo de exibição conta a partir do frame em que o estado aparece.
+    await WidgetsBinding.instance.endOfFrame;
     final relogio = Stopwatch()..start();
 
     try {
@@ -55,15 +57,16 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
           _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return;
 
-      // 9:16 sai em 1080x1920 (o tamanho que o Status pede); 1:1 mantém 3x.
-      final image = await boundary.toImage(
-          pixelRatio: _status ? 1080 / boundary.size.width : 3.0);
+      // O boundary tem sempre o tamanho de design (300 de largura): 1:1 sai
+      // 1080x1080 e 9:16 sai 1080x1920, em qualquer tela.
+      final image =
+          await boundary.toImage(pixelRatio: 1080 / boundary.size.width);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) return;
 
       final png = bytes.buffer.asUint8List();
       // Tempo mínimo de exibição do "Preparando imagem…" (só se acabou antes).
-      final falta = 400 - relogio.elapsedMilliseconds;
+      final falta = 500 - relogio.elapsedMilliseconds;
       if (falta > 0) await Future<void>.delayed(Duration(milliseconds: falta));
       if (mounted) setState(() => _preparing = false);
       if (salmo.versiculos.isEmpty) return;
@@ -202,12 +205,20 @@ class _CompositorBody extends StatelessWidget {
                         ),
                         child: AspectRatio(
                           aspectRatio: status ? 9 / 16 : 1,
-                          child: RepaintBoundary(
-                            key: cardKey,
-                            child: ShareCard(
-                              salmo: salmo,
-                              versicoloIdx: versicoloIdx,
-                              fundo: _fundos[fundoIdx],
+                          // Card diagramado no tamanho de design; a prévia só
+                          // escala por fora do RepaintBoundary.
+                          child: FittedBox(
+                            child: SizedBox(
+                              width: kCardLargura,
+                              height: status ? kCardAltura916 : kCardLargura,
+                              child: RepaintBoundary(
+                                key: cardKey,
+                                child: ShareCard(
+                                  salmo: salmo,
+                                  versicoloIdx: versicoloIdx,
+                                  fundo: _fundos[fundoIdx],
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -265,6 +276,13 @@ class _CompositorBody extends StatelessWidget {
 // Card de imagem (capturado via RepaintBoundary)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Tamanho lógico de design do card (prévia e PNG saem idênticos em qualquer
+/// tela). Exportado com pixelRatio 1080 / 300 = 3.6.
+@visibleForTesting
+const kCardLargura = 300.0;
+@visibleForTesting
+const kCardAltura916 = kCardLargura * 16 / 9;
+
 /// Card exportado como imagem: não escala com a fonte do sistema.
 @visibleForTesting
 class ShareCard extends StatelessWidget {
@@ -308,6 +326,14 @@ class ShareCard extends StatelessWidget {
             ? AppColors.nightCream
             : AppColors.cobalt350;
 
+    TextStyle verseStyle(double size) => GoogleFonts.cormorant(
+          fontSize: size,
+          fontStyle: FontStyle.italic,
+          fontWeight: FontWeight.w400,
+          color: verseColor,
+          height: 1.6,
+        );
+
     return MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
         child: LayoutBuilder(builder: (context, box) {
@@ -329,42 +355,50 @@ class ShareCard extends StatelessWidget {
                 // para o card (nunca estoura).
                 Expanded(
                   child: LayoutBuilder(
-                    builder: (context, c) => FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: SizedBox(
-                        width: c.maxWidth,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Versículo
-                            Text(
-                              '“$verse”',
-                              style: GoogleFonts.cormorant(
-                                fontSize: 22,
-                                fontStyle: FontStyle.italic,
-                                fontWeight: FontWeight.w400,
-                                color: verseColor,
-                                height: 1.6,
+                    builder: (context, c) {
+                      // Maior fonte (22 → 14) em que o verso + referência cabem.
+                      var verseSize = 22.0;
+                      for (; verseSize > 14; verseSize--) {
+                        final tp = TextPainter(
+                          text: TextSpan(
+                              text: '“$verse”', style: verseStyle(verseSize)),
+                          textDirection: TextDirection.ltr,
+                        )..layout(maxWidth: c.maxWidth);
+                        // 24 ≈ sp4 + linha da referência (11px).
+                        if (tp.height + 24 <= c.maxHeight) break;
+                      }
+                      return FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: c.maxWidth,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Versículo
+                              Text(
+                                '“$verse”',
+                                key: const Key('share_verse'),
+                                style: verseStyle(verseSize),
                               ),
-                            ),
-                            const SizedBox(height: AppTheme.sp4),
+                              const SizedBox(height: AppTheme.sp4),
 
-                            // Referência
-                            Text(
-                              'Salmo ${salmo.numero}:${versicoloIdx + 1}',
-                              style: GoogleFonts.instrumentSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w400,
-                                color: eyebrowColor,
-                                letterSpacing: 1.5,
+                              // Referência
+                              Text(
+                                'Salmo ${salmo.numero}:${versicoloIdx + 1}',
+                                style: GoogleFonts.instrumentSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  color: eyebrowColor,
+                                  letterSpacing: 1.5,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
 

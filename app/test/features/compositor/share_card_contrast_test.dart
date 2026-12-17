@@ -13,7 +13,12 @@ double _contraste(Color a, Color b) {
 
 void main() {
   const salmo = Salmo(
-      numero: 92, titulo: 't', traducao: 'x', versiculos: ['v'], temas: [], audio: '');
+      numero: 92,
+      titulo: 't',
+      traducao: 'x',
+      versiculos: ['v'],
+      temas: [],
+      audio: '');
 
   const fundos = {
     'Noite': AppColors.nightBase,

@@ -4,7 +4,8 @@ import 'package:salmos_app/core/theme/app_theme.dart';
 import 'package:salmos_app/features/compositor/compositor_screen.dart';
 
 void main() {
-  Future<void> pump(WidgetTester t, {required bool status, required double scale}) async {
+  Future<void> pump(WidgetTester t,
+      {required bool status, required double scale}) async {
     t.view.physicalSize = const Size(320, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -27,11 +28,13 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  Size chip(WidgetTester t, String label) => t.getSize(
-      find.ancestor(of: find.text(label), matching: find.byType(AnimatedContainer)).first);
+  Size chip(WidgetTester t, String label) => t.getSize(find
+      .ancestor(of: find.text(label), matching: find.byType(AnimatedContainer))
+      .first);
 
   for (final scale in [1.0, 2.0]) {
-    testWidgets('320dp, fonte ${scale}x: sem overflow, chips compactos e largura estável',
+    testWidgets(
+        '320dp, fonte ${scale}x: sem overflow, chips compactos e largura estável',
         (t) async {
       await pump(t, status: false, scale: scale);
       expect(t.takeException(), isNull);

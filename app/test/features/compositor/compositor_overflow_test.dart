@@ -26,7 +26,12 @@ void main() {
   }
 
   const salmo = Salmo(
-      numero: 17, titulo: 't', traducao: 'x', versiculos: [_longo], temas: [], audio: '');
+      numero: 17,
+      titulo: 't',
+      traducao: 'x',
+      versiculos: [_longo],
+      temas: [],
+      audio: '');
 
   for (final scale in [1.0, 2.0]) {
     testWidgets('Fundo chips 320dp fonte ${scale}x sem overflow', (t) async {
@@ -34,7 +39,8 @@ void main() {
       expect(t.takeException(), isNull);
     });
     for (final status in [false, true]) {
-      testWidgets('ShareCard status=$status fonte ${scale}x sem overflow', (t) async {
+      testWidgets('ShareCard status=$status fonte ${scale}x sem overflow',
+          (t) async {
         await pump(
             t,
             SizedBox(
@@ -47,5 +53,26 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+  }
+
+  for (final status in [false, true]) {
+    testWidgets('verso 17:14 status=$status ocupa >= 80% da largura útil',
+        (t) async {
+      await pump(
+          t,
+          SizedBox(
+            width: kCardLargura,
+            height: status ? kCardAltura916 : kCardLargura,
+            child: const ShareCard(
+                salmo: salmo, versicoloIdx: 0, fundo: Color(0xFF000000)),
+          ),
+          1.0);
+      final largura = t.getRect(find.byKey(const Key('share_verse'))).width;
+      final fonte =
+          t.widget<Text>(find.byKey(const Key('share_verse'))).style!.fontSize;
+      expect(largura, greaterThanOrEqualTo((kCardLargura - 64) * 0.8));
+      expect(fonte, inInclusiveRange(14, 22));
+      expect(t.takeException(), isNull);
+    });
   }
 }
