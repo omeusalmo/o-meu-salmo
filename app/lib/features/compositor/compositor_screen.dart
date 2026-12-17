@@ -62,7 +62,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
       final png = bytes.buffer.asUint8List();
       if (salmo.versiculos.isEmpty) return;
       final idx = _versicoloIdx.clamp(0, salmo.versiculos.length - 1);
-      final refStr = 'Salmo ${salmo.numero} · ${idx + 1}';
+      final refStr = 'Salmo ${salmo.numero}:${idx + 1}';
 
       final result = await SharePlus.instance.share(
         ShareParams(
@@ -237,7 +237,7 @@ class _CompositorBody extends StatelessWidget {
             AppTheme.sp5,
             AppTheme.sp5,
           ),
-          child: _ShareButton(sharing: sharing, onTap: onShare),
+          child: ShareButton(sharing: sharing, onTap: onShare),
         ),
       ],
     );
@@ -289,7 +289,7 @@ class ShareCard extends StatelessWidget {
         ? AppColors.cobalt500
         : fundo == AppColors.cobalt500
             ? AppColors.nightCream
-            : AppColors.cobalt400;
+            : AppColors.cobalt350;
 
     return MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
@@ -308,11 +308,6 @@ class ShareCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Eyebrow
-                Text(
-                  'SALMO ${salmo.numero}',
-                  style: AppTheme.eyebrowLabel(eyebrowColor),
-                ),
                 // Miolo centralizado; encolhe se o versículo for longo demais
                 // para o card (nunca estoura).
                 Expanded(
@@ -341,7 +336,7 @@ class ShareCard extends StatelessWidget {
 
                             // Referência
                             Text(
-                              '${salmo.numero} · ${versicoloIdx + 1}',
+                              'Salmo ${salmo.numero}:${versicoloIdx + 1}',
                               style: GoogleFonts.instrumentSans(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w400,
@@ -692,60 +687,69 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _ShareButton extends StatelessWidget {
+@visibleForTesting
+class ShareButton extends StatelessWidget {
   final bool sharing;
   final VoidCallback onTap;
 
-  const _ShareButton({required this.sharing, required this.onTap});
+  const ShareButton({super.key, required this.sharing, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final accent = context.colorAccent;
 
-    return GestureDetector(
-      onTap: sharing ? null : onTap,
-      child: AnimatedContainer(
-        duration: AppTheme.durFast,
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: AppTheme.sp3 + 2),
-        decoration: BoxDecoration(
-          color: sharing ? accent.withAlpha(128) : accent,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          boxShadow: sharing
-              ? null
-              : [
-                  BoxShadow(
-                    color: AppColors.cobalt600.withAlpha(77),
-                    blurRadius: 30,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
-        ),
-        child: Center(
-          child: sharing
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.5,
-                    color: AppColors.nightCream,
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.ios_share_rounded,
-                      size: 16,
-                      color: AppColors.nightCream,
-                    ),
-                    const SizedBox(width: AppTheme.sp2),
-                    Text(
-                      'Compartilhar',
-                      style: AppTheme.emphasisTracked15(AppColors.nightCream),
+    final texto = sharing ? 'Preparando imagem…' : 'Enviar';
+    return Semantics(
+      button: true,
+      enabled: !sharing,
+      liveRegion: sharing,
+      label: texto,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: sharing ? null : onTap,
+        child: AnimatedContainer(
+          duration: AppTheme.durFast,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: AppTheme.sp3 + 2),
+          decoration: BoxDecoration(
+            color: sharing ? accent.withAlpha(128) : accent,
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            boxShadow: sharing
+                ? null
+                : [
+                    BoxShadow(
+                      color: AppColors.cobalt600.withAlpha(77),
+                      blurRadius: 30,
+                      offset: const Offset(0, 12),
                     ),
                   ],
+          ),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                sharing
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.5,
+                          color: AppColors.nightCream,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.ios_share_rounded,
+                        size: 16,
+                        color: AppColors.nightCream,
+                      ),
+                const SizedBox(width: AppTheme.sp2),
+                Text(
+                  texto,
+                  style: AppTheme.emphasisTracked15(AppColors.nightCream),
                 ),
+              ],
+            ),
+          ),
         ),
       ),
     );
