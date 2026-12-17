@@ -125,6 +125,13 @@ void main() {
     expect(local(), '/salmos/91');
   });
 
+  testWidgets('App Link do "Enviar para alguém" (com UTM) abre o salmo',
+      (t) async {
+    prefs(onboardingFeito: true);
+    await abrirPeloLink(t, AppConstants.urlDoSalmoCompartilhado(27));
+    expect(local(), '/salmos/27');
+  });
+
   testWidgets('sem onboarding, o link leva ao onboarding', (t) async {
     prefs(onboardingFeito: false);
     await abrirPeloLink(t, 'omeusalmo:///salmos/23');

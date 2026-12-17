@@ -169,12 +169,22 @@ class AnalyticsService {
       });
 
   /// Usuário compartilhou uma imagem de versículo.
-  Future<void> logPsalmShared(int numero, int verseIndex, String background) =>
+  Future<void> logPsalmShared(int numero, int verseIndex, String background,
+          {String format = 'square'}) =>
       _log('psalm_shared', {
         'psalm_number': numero,
         'verse_index': verseIndex,
         'background': background,
+        'format': format,
       });
+
+  /// A oferta "Enviar para alguém" apareceu na leitura. `trigger`: audio | jornada.
+  Future<void> logSendOfferShown(int numero, String trigger) =>
+      _log('send_offer_shown', {'psalm_number': numero, 'trigger': trigger});
+
+  /// Usuário tocou na oferta e foi para o compositor.
+  Future<void> logSendOfferTapped(int numero) =>
+      _log('send_offer_tapped', {'psalm_number': numero});
 
   /// Usuário abriu uma coleção temática.
   ///

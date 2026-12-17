@@ -14,6 +14,15 @@ class AudioState {
   final bool isAvailable; // false quando salmo.audio está vazio ou arquivo ausente
   final Duration position;
   final Duration duration;
+  /// Asset carregado (ex.: "audios/salmo_023.mp3"). Permite à tela saber de
+  /// qual salmo é o áudio global.
+  final String? path;
+
+  /// Número do salmo do áudio carregado, ou null.
+  int? get numero {
+    final m = RegExp(r'salmo_(\d+)').firstMatch(path ?? '');
+    return m == null ? null : int.parse(m.group(1)!);
+  }
 
   const AudioState({
     this.isPlaying = false,
@@ -22,6 +31,7 @@ class AudioState {
     this.isAvailable = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
+    this.path,
   });
 
   AudioState copyWith({
@@ -39,6 +49,7 @@ class AudioState {
         isAvailable: isAvailable ?? this.isAvailable,
         position: position ?? this.position,
         duration: duration ?? this.duration,
+        path: path,
       );
 }
 
@@ -47,6 +58,7 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
   String? _currentPath;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<bool>? _playingSub;
+  StreamSubscription<ProcessingState>? _processingSub;
 
   @override
   AudioState build() {
@@ -77,6 +89,16 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
       state = state.copyWith(isPlaying: playing);
     });
 
+    // Fim do áudio: just_audio mantém playing=true em "completed". Emite a
+    // posição final (a tela de leitura detecta o fim por ela) e volta ao início.
+    _processingSub = _player.processingStateStream.listen((ps) async {
+      if (ps != ProcessingState.completed) return;
+      state = state.copyWith(isPlaying: false, position: state.duration);
+      await _player.pause();
+      await _player.seek(Duration.zero);
+      state = state.copyWith(position: Duration.zero);
+    });
+
     // Limpa player quando o provider é descartado (navegação sai da tela).
     // Cancela as subscriptions primeiro — sem isso, um evento de posição que
     // chegue bem na hora do dispose tentaria atualizar state depois do
@@ -84,6 +106,7 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
     ref.onDispose(() {
       _positionSub?.cancel();
       _playingSub?.cancel();
+      _processingSub?.cancel();
       _player.dispose();
     });
 
@@ -102,8 +125,11 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
       return;
     }
 
-    state = const AudioState(isLoading: true);
+    state = AudioState(isLoading: true, path: audioPath);
     try {
+      // Para o áudio anterior: setAudioSource mantém playing=true e a faixa
+      // nova começaria sozinha, com o estado do app dizendo "parado".
+      await _player.stop();
       // Timeout evita spinner eterno no botão play se um MP3 travar o decoder.
       final dur = await _player
           .setAudioSource(
@@ -113,6 +139,7 @@ class AudioPlayerNotifier extends Notifier<AudioState> {
       state = AudioState(
         isAvailable: true,
         duration: dur ?? Duration.zero,
+        path: audioPath,
       );
     } catch (_) {
       // Arquivo ausente no bundle — degradação silenciosa até os MP3 chegarem

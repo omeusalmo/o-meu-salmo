@@ -18,20 +18,22 @@ class JornadaNotifier extends AsyncNotifier<Jornada> {
 
   /// Chamado pela leitura. Conta só se [numero] é o Salmo do dia de hoje, o
   /// mesmo que a Home e a notificação usam (`salmoDoDialProvider`).
-  Future<void> registrarLeitura(int numero) async {
+  /// Devolve true se [numero] é o Salmo do dia, tenha o dia contado agora ou antes.
+  Future<bool> registrarLeitura(int numero) async {
     // Toque na notificação com o app vivo chega antes do onResume: acerta o
     // dia antes de comparar, senão compara com o salmo de ontem.
     final dia = ref.read(diaCivilProvider.notifier).sincronizar();
     final hoje = await ref.read(salmoDoDialProvider.future);
-    if (hoje?.numero != numero) return;
+    if (hoje?.numero != numero) return false;
     final atual = await future;
     final novo = registrarDia(atual, dia);
-    if (novo == atual) return;
+    if (novo == atual) return true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(AppConstants.prefJornadaUltimoDia, novo.ultimoDia!);
     await prefs.setInt(AppConstants.prefJornadaDias, novo.dias);
     state = AsyncData(novo);
     AnalyticsService.instance.logJornadaDia(novo.dias);
+    return true;
   }
 }
 

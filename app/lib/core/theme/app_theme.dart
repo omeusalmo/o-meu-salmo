@@ -26,6 +26,7 @@ class AppColors {
 
   // Âmbar — SOMENTE versículo em destaque e peças sociais
   static const gold    = Color(0xFFC4A86A); // sobre escuro (AAA 8.5:1)
+  static const goldOnCobalt = Color(0xFFEBD9A8); // verso sobre cobalt500 (4.94:1)
   static const goldInk = Color(0xFF6B4E1C); // sobre claro (AAA 7.2:1) — escurecido p/ público +velho
 
   // Modo noturno (padrão emocional) — superfícies do DS v1.2.

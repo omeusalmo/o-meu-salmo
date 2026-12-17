@@ -614,34 +614,27 @@ class _Page3 extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppTheme.sp6),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: AppTheme.sp3,
-              crossAxisSpacing: AppTheme.sp3,
-              // Célula acompanha a fonte: quanto maior o texto, mais baixa a
-              // razão (mais alta a célula) — evita corte do label emocional.
-              childAspectRatio:
-                  (MediaQuery.of(context).size.width < 360 ? 2.0 : 2.4) /
-                      MediaQuery.textScalerOf(context).scale(1),
+            // Wrap: cada chip tem a largura do próprio conteúdo e o rótulo
+            // quebra de linha em fonte grande, nunca trunca.
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: AppTheme.sp3,
+              runSpacing: AppTheme.sp3,
               children: EmocaoInicial.values.map((e) {
                 final isSelected = e == selected;
-                final fonteGrande =
-                    MediaQuery.textScalerOf(context).scale(1) > 1.3;
                 return GestureDetector(
                   onTap: () => onSelect(e),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: AppTheme.sp4, vertical: AppTheme.sp2),
                     decoration: BoxDecoration(
-                      // Tinte e borda eram cobalt500 fixo nos dois temas: no
-                      // escuro o rótulo selecionado dava 2.29:1, o pior
-                      // contraste do app. Agora acompanham o tema.
+                      // Tinte e borda acompanham o tema (contraste no escuro).
                       color: isSelected
                           ? AppColors.cobalt500.withAlpha(26)
                           : (context.colorSurface),
-                      borderRadius:
-                          BorderRadius.circular(AppTheme.radiusMd),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
                       border: Border.all(
                         color: isSelected
                             ? context.colorAccent
@@ -649,16 +642,11 @@ class _Page3 extends StatelessWidget {
                         width: 1.5,
                       ),
                     ),
-                    // Fonte grande: emoji em cima do rótulo. Lado a lado,
-                    // "Esperançoso(a)" cortava já em 1.5x.
-                    child: Flex(
-                      direction: fonteGrande ? Axis.vertical : Axis.horizontal,
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(e.emoji,
-                            style: const TextStyle(fontSize: 20)),
-                        const SizedBox(
-                            width: AppTheme.sp2, height: AppTheme.sp1),
+                        Text(e.emoji, style: const TextStyle(fontSize: 20)),
+                        const SizedBox(width: AppTheme.sp2),
                         Flexible(
                           child: Text(
                             e.label,
@@ -671,7 +659,6 @@ class _Page3 extends StatelessWidget {
                                   ? context.colorAccentText
                                   : textClr,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
