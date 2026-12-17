@@ -41,12 +41,13 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
   final _cardKey = GlobalKey();
   int _versicoloIdx = 0;
   int _fundoIdx = 0;
-  bool _sharing = false;
+  bool _sharing = false; // guarda contra toque duplo (geração + share sheet)
+  bool _preparing = false; // só enquanto a imagem é gerada
   bool _status = false; // false: 1:1, true: 9:16 (Status do WhatsApp)
 
   Future<void> _share(Salmo salmo) async {
     if (_sharing) return;
-    setState(() => _sharing = true);
+    setState(() => _sharing = _preparing = true);
 
     try {
       final boundary =
@@ -60,6 +61,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
       if (bytes == null) return;
 
       final png = bytes.buffer.asUint8List();
+      if (mounted) setState(() => _preparing = false);
       if (salmo.versiculos.isEmpty) return;
       final idx = _versicoloIdx.clamp(0, salmo.versiculos.length - 1);
       final refStr = 'Salmo ${salmo.numero}:${idx + 1}';
@@ -87,7 +89,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
     } catch (_) {
       // Cancelamento ou erro — silencioso
     } finally {
-      if (mounted) setState(() => _sharing = false);
+      if (mounted) setState(() => _sharing = _preparing = false);
     }
   }
 
@@ -114,7 +116,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
                   cardKey: _cardKey,
                   versicoloIdx: _versicoloIdx,
                   fundoIdx: _fundoIdx,
-                  sharing: _sharing,
+                  preparing: _preparing,
                   status: _status,
                   onStatusChanged: (v) => setState(() => _status = v),
                   onVersicoloChanged: (i) => setState(() => _versicoloIdx = i),
@@ -134,7 +136,7 @@ class _CompositorBody extends StatelessWidget {
   final GlobalKey cardKey;
   final int versicoloIdx;
   final int fundoIdx;
-  final bool sharing;
+  final bool preparing;
   final bool status;
   final ValueChanged<bool> onStatusChanged;
   final ValueChanged<int> onVersicoloChanged;
@@ -146,7 +148,7 @@ class _CompositorBody extends StatelessWidget {
     required this.cardKey,
     required this.versicoloIdx,
     required this.fundoIdx,
-    required this.sharing,
+    required this.preparing,
     required this.status,
     required this.onStatusChanged,
     required this.onVersicoloChanged,
@@ -237,7 +239,7 @@ class _CompositorBody extends StatelessWidget {
             AppTheme.sp5,
             AppTheme.sp5,
           ),
-          child: ShareButton(sharing: sharing, onTap: onShare),
+          child: ShareButton(preparing: preparing, onTap: onShare),
         ),
       ],
     );
@@ -689,32 +691,32 @@ class _Header extends StatelessWidget {
 
 @visibleForTesting
 class ShareButton extends StatelessWidget {
-  final bool sharing;
+  final bool preparing;
   final VoidCallback onTap;
 
-  const ShareButton({super.key, required this.sharing, required this.onTap});
+  const ShareButton({super.key, required this.preparing, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final accent = context.colorAccent;
 
-    final texto = sharing ? 'Preparando imagem…' : 'Enviar';
+    final texto = preparing ? 'Preparando imagem…' : 'Enviar';
     return Semantics(
       button: true,
-      enabled: !sharing,
-      liveRegion: sharing,
+      enabled: !preparing,
+      liveRegion: preparing,
       label: texto,
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: sharing ? null : onTap,
+        onTap: preparing ? null : onTap,
         child: AnimatedContainer(
           duration: AppTheme.durFast,
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: AppTheme.sp3 + 2),
           decoration: BoxDecoration(
-            color: sharing ? accent.withAlpha(128) : accent,
+            color: preparing ? accent.withAlpha(128) : accent,
             borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-            boxShadow: sharing
+            boxShadow: preparing
                 ? null
                 : [
                     BoxShadow(
@@ -728,7 +730,7 @@ class ShareButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                sharing
+                preparing
                     ? const SizedBox(
                         width: 16,
                         height: 16,

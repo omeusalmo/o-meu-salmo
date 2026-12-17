@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:salmos_app/features/compositor/compositor_screen.dart';
 
 void main() {
-  Future<void> monta(WidgetTester t, bool sharing, VoidCallback onTap) =>
+  Future<void> monta(WidgetTester t, bool preparing, VoidCallback onTap) =>
       t.pumpWidget(MaterialApp(
-        home: Scaffold(body: ShareButton(sharing: sharing, onTap: onTap)),
+        home: Scaffold(body: ShareButton(preparing: preparing, onTap: onTap)),
       ));
 
   testWidgets('ocioso: "Enviar" e toque dispara', (t) async {
