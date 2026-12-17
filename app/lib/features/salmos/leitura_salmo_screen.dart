@@ -227,7 +227,7 @@ class _LeituraSalmoView extends ConsumerWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Header — volta, compartilhar, favoritar
+// Header — volta, enviar, favoritar
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _Header extends StatelessWidget {
@@ -264,7 +264,7 @@ class _Header extends StatelessWidget {
           const Spacer(),
           CircleIconButton(
             onTap: () => context.push('/compositor?numero=${salmo.numero}'),
-            semanticsLabel: 'Compartilhar Salmo',
+            semanticsLabel: 'Enviar salmo',
             child: Icon(Icons.ios_share_rounded, size: 18, color: muted),
           ),
           const SizedBox(width: AppTheme.sp2),

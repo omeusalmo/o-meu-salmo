@@ -41,28 +41,37 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
   final _cardKey = GlobalKey();
   int _versicoloIdx = 0;
   int _fundoIdx = 0;
-  bool _sharing = false;
+  bool _sharing = false; // guarda contra toque duplo (geração + share sheet)
+  bool _preparing = false; // só enquanto a imagem é gerada
   bool _status = false; // false: 1:1, true: 9:16 (Status do WhatsApp)
 
   Future<void> _share(Salmo salmo) async {
     if (_sharing) return;
-    setState(() => _sharing = true);
+    setState(() => _sharing = _preparing = true);
+    // O mínimo de exibição conta a partir do frame em que o estado aparece.
+    await WidgetsBinding.instance.endOfFrame;
+    final relogio = Stopwatch()..start();
 
     try {
       final boundary =
           _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return;
 
-      // 9:16 sai em 1080x1920 (o tamanho que o Status pede); 1:1 mantém 3x.
-      final image = await boundary.toImage(
-          pixelRatio: _status ? 1080 / boundary.size.width : 3.0);
+      // O boundary tem sempre o tamanho de design (300 de largura): 1:1 sai
+      // 1080x1080 e 9:16 sai 1080x1920, em qualquer tela.
+      final image =
+          await boundary.toImage(pixelRatio: 1080 / boundary.size.width);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) return;
 
       final png = bytes.buffer.asUint8List();
+      // Tempo mínimo de exibição do "Preparando imagem…" (só se acabou antes).
+      final falta = 500 - relogio.elapsedMilliseconds;
+      if (falta > 0) await Future<void>.delayed(Duration(milliseconds: falta));
+      if (mounted) setState(() => _preparing = false);
       if (salmo.versiculos.isEmpty) return;
       final idx = _versicoloIdx.clamp(0, salmo.versiculos.length - 1);
-      final refStr = 'Salmo ${salmo.numero} · ${idx + 1}';
+      final refStr = 'Salmo ${salmo.numero}:${idx + 1}';
 
       final result = await SharePlus.instance.share(
         ShareParams(
@@ -87,7 +96,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
     } catch (_) {
       // Cancelamento ou erro — silencioso
     } finally {
-      if (mounted) setState(() => _sharing = false);
+      if (mounted) setState(() => _sharing = _preparing = false);
     }
   }
 
@@ -114,7 +123,7 @@ class _CompositorScreenState extends ConsumerState<CompositorScreen> {
                   cardKey: _cardKey,
                   versicoloIdx: _versicoloIdx,
                   fundoIdx: _fundoIdx,
-                  sharing: _sharing,
+                  preparing: _preparing,
                   status: _status,
                   onStatusChanged: (v) => setState(() => _status = v),
                   onVersicoloChanged: (i) => setState(() => _versicoloIdx = i),
@@ -134,7 +143,7 @@ class _CompositorBody extends StatelessWidget {
   final GlobalKey cardKey;
   final int versicoloIdx;
   final int fundoIdx;
-  final bool sharing;
+  final bool preparing;
   final bool status;
   final ValueChanged<bool> onStatusChanged;
   final ValueChanged<int> onVersicoloChanged;
@@ -146,7 +155,7 @@ class _CompositorBody extends StatelessWidget {
     required this.cardKey,
     required this.versicoloIdx,
     required this.fundoIdx,
-    required this.sharing,
+    required this.preparing,
     required this.status,
     required this.onStatusChanged,
     required this.onVersicoloChanged,
@@ -162,68 +171,87 @@ class _CompositorBody extends StatelessWidget {
       children: [
         const _Header(),
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: AppTheme.sp4),
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: AppTheme.sp4),
 
-                const EyebrowLabel('Formato'),
-                const SizedBox(height: AppTheme.sp3),
-                FormatoSelector(status: status, onChanged: onStatusChanged),
-                const SizedBox(height: AppTheme.sp4),
+                  const EyebrowLabel('Formato'),
+                  const SizedBox(height: AppTheme.sp3),
+                  FormatoSelector(status: status, onChanged: onStatusChanged),
+                  const SizedBox(height: AppTheme.sp4),
 
-                // Preview. 9:16 a 300 de largura para o PNG sair nítido.
-                Center(
-                  child: SizedBox(
-                    width: status ? 300 : null,
-                    // Borda fora do RepaintBoundary: não entra no PNG exportado.
-                    child: DecoratedBox(
-                      position: DecorationPosition.foreground,
-                      decoration: BoxDecoration(
-                        border: _fundos[fundoIdx] ==
-                                Theme.of(context).scaffoldBackgroundColor
-                            ? Border.all(color: context.colorMuted)
-                            : null,
+                  // Preview 9:16 limitado a 55% da área rolável para "Fundo" caber
+                  // sem rolar. O PNG não depende disso: _share exporta com
+                  // pixelRatio = 1080 / largura, então sai 1080x1920 sempre.
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: status ? 300 : double.infinity,
+                        maxHeight:
+                            status ? box.maxHeight * 0.55 : double.infinity,
                       ),
-                      child: AspectRatio(
-                        aspectRatio: status ? 9 / 16 : 1,
-                        child: RepaintBoundary(
-                          key: cardKey,
-                          child: ShareCard(
-                            salmo: salmo,
-                            versicoloIdx: versicoloIdx,
-                            fundo: _fundos[fundoIdx],
+                      // Borda fora do RepaintBoundary: não entra no PNG exportado.
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          border: _fundos[fundoIdx] ==
+                                  Theme.of(context).scaffoldBackgroundColor
+                              ? Border.all(color: context.colorMuted)
+                              : null,
+                        ),
+                        child: AspectRatio(
+                          aspectRatio: status ? 9 / 16 : 1,
+                          // Card diagramado no tamanho de design; a prévia só
+                          // escala por fora do RepaintBoundary.
+                          child: FittedBox(
+                            child: SizedBox(
+                              width: kCardLargura,
+                              height: status ? kCardAltura916 : kCardLargura,
+                              child: RepaintBoundary(
+                                key: cardKey,
+                                child: ShareCard(
+                                  salmo: salmo,
+                                  versicoloIdx: versicoloIdx,
+                                  fundo: _fundos[fundoIdx],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
 
-                const SizedBox(height: AppTheme.sp6),
+                  const SizedBox(height: AppTheme.sp6),
 
-                const EyebrowLabel('Fundo'),
-                const SizedBox(height: AppTheme.sp3),
-                FundoChips(
-                  selected: fundoIdx,
-                  onChanged: onFundoChanged,
-                ),
+                  const EyebrowLabel('Fundo'),
+                  const SizedBox(height: AppTheme.sp3),
+                  FundoChips(
+                    selected: fundoIdx,
+                    onChanged: onFundoChanged,
+                  ),
 
-                const SizedBox(height: AppTheme.sp6),
+                  const SizedBox(height: AppTheme.sp6),
 
-                const EyebrowLabel('Versículo'),
-                const SizedBox(height: AppTheme.sp3),
-                ...salmo.versiculos.asMap().entries.map((e) => _VersicoloOption(
-                      index: e.key,
-                      texto: e.value,
-                      selected: e.key == versicoloIdx,
-                      onTap: () => onVersicoloChanged(e.key),
-                    )),
+                  const EyebrowLabel('Versículo'),
+                  const SizedBox(height: AppTheme.sp3),
+                  ...salmo.versiculos
+                      .asMap()
+                      .entries
+                      .map((e) => _VersicoloOption(
+                            index: e.key,
+                            texto: e.value,
+                            selected: e.key == versicoloIdx,
+                            onTap: () => onVersicoloChanged(e.key),
+                          )),
 
-                const SizedBox(height: AppTheme.sp8),
-              ],
+                  const SizedBox(height: AppTheme.sp8),
+                ],
+              ),
             ),
           ),
         ),
@@ -237,7 +265,7 @@ class _CompositorBody extends StatelessWidget {
             AppTheme.sp5,
             AppTheme.sp5,
           ),
-          child: _ShareButton(sharing: sharing, onTap: onShare),
+          child: ShareButton(preparing: preparing, onTap: onShare),
         ),
       ],
     );
@@ -247,6 +275,13 @@ class _CompositorBody extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 // Card de imagem (capturado via RepaintBoundary)
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// Tamanho lógico de design do card (prévia e PNG saem idênticos em qualquer
+/// tela). Exportado com pixelRatio 1080 / 300 = 3.6.
+@visibleForTesting
+const kCardLargura = 300.0;
+@visibleForTesting
+const kCardAltura916 = kCardLargura * 16 / 9;
 
 /// Card exportado como imagem: não escala com a fonte do sistema.
 @visibleForTesting
@@ -289,7 +324,15 @@ class ShareCard extends StatelessWidget {
         ? AppColors.cobalt500
         : fundo == AppColors.cobalt500
             ? AppColors.nightCream
-            : AppColors.cobalt400;
+            : AppColors.cobalt350;
+
+    TextStyle verseStyle(double size) => GoogleFonts.cormorant(
+          fontSize: size,
+          fontStyle: FontStyle.italic,
+          fontWeight: FontWeight.w400,
+          color: verseColor,
+          height: 1.6,
+        );
 
     return MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
@@ -308,51 +351,54 @@ class ShareCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Eyebrow
-                Text(
-                  'SALMO ${salmo.numero}',
-                  style: AppTheme.eyebrowLabel(eyebrowColor),
-                ),
                 // Miolo centralizado; encolhe se o versículo for longo demais
                 // para o card (nunca estoura).
                 Expanded(
                   child: LayoutBuilder(
-                    builder: (context, c) => FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: SizedBox(
-                        width: c.maxWidth,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Versículo
-                            Text(
-                              '“$verse”',
-                              style: GoogleFonts.cormorant(
-                                fontSize: 22,
-                                fontStyle: FontStyle.italic,
-                                fontWeight: FontWeight.w400,
-                                color: verseColor,
-                                height: 1.6,
+                    builder: (context, c) {
+                      // Maior fonte (22 → 14) em que o verso + referência cabem.
+                      var verseSize = 22.0;
+                      for (; verseSize > 14; verseSize--) {
+                        final tp = TextPainter(
+                          text: TextSpan(
+                              text: '“$verse”', style: verseStyle(verseSize)),
+                          textDirection: TextDirection.ltr,
+                        )..layout(maxWidth: c.maxWidth);
+                        // 24 ≈ sp4 + linha da referência (11px).
+                        if (tp.height + 24 <= c.maxHeight) break;
+                      }
+                      return FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: c.maxWidth,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Versículo
+                              Text(
+                                '“$verse”',
+                                key: const Key('share_verse'),
+                                style: verseStyle(verseSize),
                               ),
-                            ),
-                            const SizedBox(height: AppTheme.sp4),
+                              const SizedBox(height: AppTheme.sp4),
 
-                            // Referência
-                            Text(
-                              '${salmo.numero} · ${versicoloIdx + 1}',
-                              style: GoogleFonts.instrumentSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w400,
-                                color: eyebrowColor,
-                                letterSpacing: 1.5,
+                              // Referência
+                              Text(
+                                'Salmo ${salmo.numero}:${versicoloIdx + 1}',
+                                style: GoogleFonts.instrumentSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  color: eyebrowColor,
+                                  letterSpacing: 1.5,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
 
@@ -692,60 +738,71 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _ShareButton extends StatelessWidget {
-  final bool sharing;
+@visibleForTesting
+class ShareButton extends StatelessWidget {
+  final bool preparing;
   final VoidCallback onTap;
 
-  const _ShareButton({required this.sharing, required this.onTap});
+  const ShareButton({super.key, required this.preparing, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final accent = context.colorAccent;
 
-    return GestureDetector(
-      onTap: sharing ? null : onTap,
-      child: AnimatedContainer(
-        duration: AppTheme.durFast,
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: AppTheme.sp3 + 2),
-        decoration: BoxDecoration(
-          color: sharing ? accent.withAlpha(128) : accent,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          boxShadow: sharing
-              ? null
-              : [
-                  BoxShadow(
-                    color: AppColors.cobalt600.withAlpha(77),
-                    blurRadius: 30,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
-        ),
-        child: Center(
-          child: sharing
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.5,
-                    color: AppColors.nightCream,
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.ios_share_rounded,
-                      size: 16,
-                      color: AppColors.nightCream,
-                    ),
-                    const SizedBox(width: AppTheme.sp2),
-                    Text(
-                      'Compartilhar',
-                      style: AppTheme.emphasisTracked15(AppColors.nightCream),
+    final texto = preparing ? 'Preparando imagem…' : 'Enviar';
+    return Semantics(
+      button: true,
+      enabled: !preparing,
+      liveRegion: preparing,
+      label: texto,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: preparing ? null : onTap,
+        child: AnimatedContainer(
+          duration: AppTheme.durFast,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: AppTheme.sp3 + 2),
+          decoration: BoxDecoration(
+            color: preparing ? accent.withAlpha(128) : accent,
+            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+            boxShadow: preparing
+                ? null
+                : [
+                    BoxShadow(
+                      color: AppColors.cobalt600.withAlpha(77),
+                      blurRadius: 30,
+                      offset: const Offset(0, 12),
                     ),
                   ],
+          ),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                preparing
+                    ? SizedBox.square(
+                        key: const Key('share_spinner'),
+                        dimension: MediaQuery.textScalerOf(context)
+                            .scale(16)
+                            .clamp(16.0, 24.0),
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.nightCream,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.ios_share_rounded,
+                        size: 16,
+                        color: AppColors.nightCream,
+                      ),
+                const SizedBox(width: AppTheme.sp2),
+                Text(
+                  texto,
+                  style: AppTheme.emphasisTracked15(AppColors.nightCream),
                 ),
+              ],
+            ),
+          ),
         ),
       ),
     );

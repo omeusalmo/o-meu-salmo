@@ -13,7 +13,12 @@ double _contraste(Color a, Color b) {
 
 void main() {
   const salmo = Salmo(
-      numero: 92, titulo: 't', traducao: 'x', versiculos: ['v'], temas: [], audio: '');
+      numero: 92,
+      titulo: 't',
+      traducao: 'x',
+      versiculos: ['v'],
+      temas: [],
+      audio: '');
 
   const fundos = {
     'Noite': AppColors.nightBase,
@@ -33,11 +38,12 @@ void main() {
         ),
       ));
       Color cor(String txt) => t.widget<Text>(find.text(txt)).style!.color!;
-      // eyebrow, referência (11px), verso e "O MEU": 4.5:1; "Salmo" (grande): 3:1.
-      expect(_contraste(cor('SALMO 92'), e.value), greaterThanOrEqualTo(4.5));
-      expect(_contraste(cor('92 · 1'), e.value), greaterThanOrEqualTo(4.5));
+      // referência (11px), verso e "O MEU": 4.5:1; "Salmo" (grande): 3:1.
+      expect(_contraste(cor('Salmo 92:1'), e.value), greaterThanOrEqualTo(4.5));
       expect(_contraste(cor('“v”'), e.value), greaterThanOrEqualTo(4.5));
-      expect(_contraste(cor('Salmo'), e.value), greaterThanOrEqualTo(3.0));
+      // "Salmo" (logo) em Noite/Profundo precisa de 4.5 (cobalt350).
+      final minSalmo = e.key == 'Noite' || e.key == 'Profundo' ? 4.5 : 3.0;
+      expect(_contraste(cor('Salmo'), e.value), greaterThanOrEqualTo(minSalmo));
       if (e.value == AppColors.cobalt500) {
         expect(_contraste(cor('O MEU'), e.value), greaterThanOrEqualTo(4.5));
       }
