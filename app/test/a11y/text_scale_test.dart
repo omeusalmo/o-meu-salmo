@@ -14,6 +14,7 @@ import 'package:salmos_app/features/salmos/leitura_salmo_screen.dart';
 import 'package:salmos_app/features/salmos/todos_salmos_screen.dart';
 import 'package:salmos_app/shared/widgets/apoio_card.dart';
 import 'package:salmos_app/shared/widgets/apoio_sheet.dart';
+import 'package:salmos_app/shared/widgets/main_shell.dart';
 import 'package:salmos_app/shared/widgets/psalm_card.dart';
 import 'package:salmos_app/shared/widgets/verse_line.dart';
 
@@ -257,27 +258,15 @@ void main() {
   // ───────────────────────────────────────────────────────────────────────────
 
   group('cromo de navegação', () {
-    testWidgets('barra inferior (NavigationBar de MainShell)', (tester) async {
+    testWidgets('barra inferior (MainTabBar)', (tester) async {
       final resultados = <Resultado>[];
       for (final escala in kEscalas) {
         resultados.add(await renderizar(
           tester,
           Scaffold(
             body: const SizedBox.shrink(),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: 0,
-              destinations: const [
-                NavigationDestination(
-                    icon: Icon(Icons.wb_sunny_outlined), label: 'Início'),
-                NavigationDestination(
-                    icon: Icon(Icons.collections_bookmark_outlined),
-                    label: 'Coleções'),
-                NavigationDestination(
-                    icon: Icon(Icons.menu_book_outlined), label: 'Salmos'),
-                NavigationDestination(
-                    icon: Icon(Icons.favorite_border), label: 'Favoritos'),
-              ],
-            ),
+            bottomNavigationBar:
+                MainTabBar(selectedIndex: 0, onSelected: (_) {}),
           ),
           nome: 'NavigationBar',
           escala: escala,
@@ -291,6 +280,25 @@ void main() {
         reason: 'A barra inferior aparece em 4 das 5 telas principais; '
             'se ela estourar, o app parece quebrado em todo lugar.',
       );
+    });
+
+    testWidgets('MainTabBar a 2.0x em 320dp e 390dp: sem overflow nem corte',
+        (tester) async {
+      for (final w in [320.0, 390.0]) {
+        final r = await renderizar(
+          tester,
+          const Scaffold(
+            body: SizedBox.shrink(),
+            bottomNavigationBar:
+                MainTabBar(selectedIndex: 3, onSelected: _ignora),
+          ),
+          nome: 'MainTabBar ${w}dp',
+          escala: 2.0,
+          tamanho: Size(w, 640),
+        );
+        expect(r.achados, isEmpty, reason: '${r.achados}');
+        expect(tester.getSize(find.byType(MainTabBar)).height, lessThan(100));
+      }
     });
 
     testWidgets('AppBar de Coleções cabe no toolbarHeight de 64',
@@ -595,3 +603,5 @@ Future<void> _irParaPagina(WidgetTester tester, int pagina) async {
   pageView.controller!.jumpToPage(pagina);
   await tester.pump();
 }
+
+void _ignora(int _) {}
