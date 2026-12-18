@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -473,74 +475,109 @@ class _RespirarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleClr = context.colorTitle;
-    final textClr = context.colorText;
-    final accent = context.colorAccent;
-
     return Semantics(
-      label: 'Respirar. Um minuto de pausa com o Salmo 46.',
+      label: 'Respirar um minuto, com o Salmo 46',
       button: true,
-      child: GestureDetector(
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         onTap: () {
           HapticFeedback.selectionClick();
           context.push('/respirar');
         },
-        child: Container(
-          padding: const EdgeInsets.all(AppTheme.sp5),
-          decoration: BoxDecoration(
-            color: context.colorSurface,
-            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-            border: Border.all(color: context.colorBorder, width: 0.5),
-          ),
-          child: Row(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 168),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 34,
-                height: 34,
+              const _Orbe(),
+              Text(
+                'Respirar um minuto',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: context.colorTitle),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'com o Salmo 46',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: context.colorMuted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Orbe que respira: ciclo de 6s (3s + reverse). Parada com "remover animações".
+class _Orbe extends StatefulWidget {
+  const _Orbe();
+
+  @override
+  State<_Orbe> createState() => _OrbeState();
+}
+
+class _OrbeState extends State<_Orbe> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+    value: 0.5,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+      _c.value = 0.5;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final o1 = dark
+        ? AppColors.cobalt350.withValues(alpha: .95)
+        : AppColors.cobalt500.withValues(alpha: .45);
+    final o2 = AppColors.cobalt500.withValues(alpha: dark ? .75 : .22);
+    final t = CurvedAnimation(parent: _c, curve: Curves.easeInOut);
+
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 112,
+        height: 112,
+        child: AnimatedBuilder(
+          animation: t,
+          builder: (_, child) => Opacity(
+            opacity: .7 + .3 * t.value,
+            child: Transform.scale(scale: .88 + .24 * t.value, child: child),
+          ),
+          // ponytail: se o blur pesar em aparelho fraco, trocar por gradiente
+          // mais suave sem ImageFiltered.
+          child: RepaintBoundary(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [
-                      AppColors.cobalt400.withAlpha(95),
-                      AppColors.cobalt500.withAlpha(0),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: AppColors.cobalt400.withAlpha(70),
-                    width: 0.5,
+                    center: const Alignment(-0.24, -0.36),
+                    radius: 0.92,
+                    colors: [o1, o2, o2.withValues(alpha: 0)],
+                    stops: const [0, .55, .75],
                   ),
                 ),
               ),
-              const SizedBox(width: AppTheme.sp4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Respirar',
-                      style: GoogleFonts.playfairDisplay(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w400,
-                        color: titleClr,
-                        height: 1.1,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Um minuto de pausa com o Salmo 46.',
-                      style: GoogleFonts.cormorant(
-                        fontSize: 15,
-                        fontStyle: FontStyle.italic,
-                        fontWeight: FontWeight.w400,
-                        color: textClr,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.arrow_forward_rounded, size: 14, color: accent),
-            ],
+            ),
           ),
         ),
       ),
