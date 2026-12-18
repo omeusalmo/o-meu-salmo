@@ -43,7 +43,7 @@ void main() {
     String arquivo, {
     ThemeMode modo = ThemeMode.light,
     Size tamanho = const Size(390, 844),
-    double dpr = 1.0,
+    double escala = 1.0,
     int dias = 0,
     bool leu = false,
   }) async {
@@ -51,7 +51,7 @@ void main() {
       t,
       const HomeScreen(),
       nome: arquivo,
-      escala: 1.0,
+      escala: escala,
       modo: modo,
       tamanho: tamanho,
       overrides: [
@@ -60,11 +60,6 @@ void main() {
         jornadaFalsa((ultimoDia: leu ? hoje : hoje - 1, dias: dias)),
       ],
     );
-    if (dpr != 1.0) {
-      t.view.physicalSize = tamanho * dpr;
-      t.view.devicePixelRatio = dpr;
-      await t.pump();
-    }
     await expectLater(
         find.byType(HomeScreen), matchesGoldenFile('goldens/$arquivo.png'));
   }
@@ -85,6 +80,6 @@ void main() {
     await golden(t, 'home_dia8_apoio_claro', tamanho: const Size(390, 1200));
   });
 
-  testWidgets('home_dia1_claro_2x',
-      (t) => golden(t, 'home_dia1_claro_2x', dpr: 2.0));
+  testWidgets('home_dia1_claro_fonte2x',
+      (t) => golden(t, 'home_dia1_claro_fonte2x', escala: 2.0));
 }
