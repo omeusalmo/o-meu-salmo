@@ -12,6 +12,7 @@ import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/salmo.dart';
 import '../../data/providers/jornada_provider.dart';
+import '../../data/providers/onboarding_provider.dart';
 import '../../data/providers/salmos_providers.dart';
 import '../../shared/widgets/apoio_card.dart';
 import '../../shared/widgets/apoio_gatilho.dart';
@@ -636,17 +637,25 @@ const _kSentimentos = [
   ('protecao', 'Proteção'),
 ];
 
-class _FeelingChips extends StatelessWidget {
+class _FeelingChips extends ConsumerWidget {
   const _FeelingChips();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Emoção salva (onboarding/Ajustes) abre a faixa e é a líder; sem ela
+    // (ou 'paz', sem chip), ordem padrão e nenhum líder.
+    final salva = ref.watch(emocaoInicialProvider).colecaoId;
+    final lider = _kSentimentos.where((c) => c.$1 == salva);
     return Wrap(
       spacing: AppTheme.sp2,
       runSpacing: AppTheme.sp2,
       children: [
-        for (final (i, (id, label)) in _kSentimentos.indexed)
-          _FeelingChip(id: id, label: label, lead: i == 0),
+        for (final (id, label) in [
+          ...lider,
+          ..._kSentimentos.where((c) => c.$1 != salva),
+        ])
+          _FeelingChip(
+              id: id, label: label, lead: lider.isNotEmpty && id == salva),
       ],
     );
   }
@@ -668,7 +677,8 @@ class _FeelingChip extends StatelessWidget {
     }
 
     return Semantics(
-      label: '$label. Abrir os Salmos para ${label.toLowerCase()}.',
+      label: '$label${lead ? ', sua escolha' : ''}. '
+          'Abrir os Salmos para ${label.toLowerCase()}.',
       button: true,
       excludeSemantics: true,
       onTap: abrir,
