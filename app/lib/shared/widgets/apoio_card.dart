@@ -95,19 +95,24 @@ class _ApoioCardHomeState extends State<ApoioCardHome> {
                   ),
                 ),
                 // Link, não botão: o preenchido é do Salmo do dia.
-                InkWell(
-                  onTap: _abrir,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: 1,
-                      child: Text(
-                        CopyApoio.cardCta,
-                        style: GoogleFonts.instrumentSans(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: context.colorAccentText,
+                MergeSemantics(
+                  child: Semantics(
+                    button: true,
+                    child: InkWell(
+                      onTap: _abrir,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 1,
+                          child: Text(
+                            CopyApoio.cardCta,
+                            style: GoogleFonts.instrumentSans(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: context.colorAccentText,
+                            ),
+                          ),
                         ),
                       ),
                     ),

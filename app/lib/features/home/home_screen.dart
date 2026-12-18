@@ -105,7 +105,7 @@ class _HomeContent extends ConsumerWidget {
 
     // Brilho cobalto no topo, atrás do hero (nunca em texto).
     final glow =
-        AppColors.cobalt500.withValues(alpha: context.isDark ? .30 : .12);
+        AppColors.cobalt500.withValues(alpha: context.isDark ? .22 : .12);
 
     return CustomScrollView(
       slivers: [
@@ -159,6 +159,7 @@ class _HomeContent extends ConsumerWidget {
                       textAlign: TextAlign.center,
                       style: GoogleFonts.instrumentSans(
                         fontSize: 13,
+                        height: _kAlturaUi,
                         color: context.colorMuted,
                       ),
                     ),
@@ -206,6 +207,7 @@ class _Sheet extends StatelessWidget {
             style: GoogleFonts.playfairDisplay(
               fontSize: 20,
               fontWeight: FontWeight.w400,
+              height: _kAlturaUi,
               color: context.colorTitle,
             ),
           ),
@@ -304,6 +306,7 @@ class _HomeHeader extends StatelessWidget {
             style: GoogleFonts.playfairDisplay(
               fontSize: 18,
               fontWeight: FontWeight.w400,
+              height: _kAlturaUi,
               color: context.colorTitle,
             ),
           ),
@@ -315,6 +318,7 @@ class _HomeHeader extends StatelessWidget {
             label: 'Ajustes',
             button: true,
             excludeSemantics: true,
+            onTap: () => context.push('/ajustes'),
             child: SizedBox(
               width: 48,
               height: 48,
@@ -351,9 +355,7 @@ class _PsalmHero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
-          label: seguidos >= 2
-              ? '$data. $seguidos dias seguidos.'
-              : data,
+          label: seguidos >= 2 ? '$data. $seguidos dias seguidos.' : data,
           excludeSemantics: true,
           child: Text.rich(
             TextSpan(
@@ -375,6 +377,7 @@ class _PsalmHero extends StatelessWidget {
             ),
             style: GoogleFonts.instrumentSans(
               fontSize: 13,
+              height: _kAlturaUi,
               color: context.colorMuted,
             ),
           ),
@@ -386,6 +389,7 @@ class _PsalmHero extends StatelessWidget {
             fontSize: 22,
             fontStyle: FontStyle.italic,
             fontWeight: FontWeight.w400,
+            height: _kAlturaUi,
             color: context.colorText,
           ),
         ),
@@ -421,6 +425,7 @@ class _PsalmHero extends StatelessWidget {
             salmo.titulo,
             style: GoogleFonts.instrumentSans(
               fontSize: 15,
+              height: _kAlturaUi,
               color: context.colorText,
             ),
           ),
@@ -431,6 +436,7 @@ class _PsalmHero extends StatelessWidget {
             temas,
             style: GoogleFonts.instrumentSans(
               fontSize: 13,
+              height: _kAlturaUi,
               color: context.colorMuted,
             ),
           ),
@@ -484,33 +490,50 @@ class _RespirarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void abrir() {
+      HapticFeedback.selectionClick();
+      AnalyticsService.instance.logHomeTap('respirar');
+      context.push('/respirar');
+    }
+
     return Semantics(
       label: 'Respirar um minuto, com o Salmo 46',
       button: true,
       excludeSemantics: true,
+      onTap: abrir,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          AnalyticsService.instance.logHomeTap('respirar');
-          context.push('/respirar');
-        },
+        onTap: abrir,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 168),
+          // Orbe no topo, texto colado embaixo com 8dp, como o mock.
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const _Orbe(),
-              Text(
-                'Respirar um minuto',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, color: context.colorTitle),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'com o Salmo 46',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: context.colorMuted),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppTheme.sp2),
+                child: Column(
+                  children: [
+                    Text(
+                      'Respirar um minuto',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 16,
+                          height: _kAlturaUi,
+                          color: context.colorTitle),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'com o Salmo 46',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 13,
+                          height: _kAlturaUi,
+                          color: context.colorMuted),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -599,6 +622,9 @@ class _OrbeState extends State<_Orbe> with SingleTickerProviderStateMixin {
 // Sentimentos: cada chip abre a coleção correspondente (/colecoes/:id)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Altura de linha dos textos de UI do mock (line-height normal).
+const _kAlturaUi = 1.25;
+
 const _kSentimentos = [
   ('ansiedade', 'Ansiedade'),
   ('sono', 'Sono'),
@@ -635,10 +661,17 @@ class _FeelingChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void abrir() {
+      HapticFeedback.selectionClick();
+      AnalyticsService.instance.logHomeTap('colecao', collectionId: id);
+      context.push('/colecoes/$id');
+    }
+
     return Semantics(
       label: '$label. Abrir os Salmos para ${label.toLowerCase()}.',
       button: true,
       excludeSemantics: true,
+      onTap: abrir,
       child: Material(
         color: context.colorBg,
         shape: StadiumBorder(
@@ -648,11 +681,7 @@ class _FeelingChip extends StatelessWidget {
         ),
         child: InkWell(
           customBorder: const StadiumBorder(),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            AnalyticsService.instance.logHomeTap('colecao', collectionId: id);
-            context.push('/colecoes/$id');
-          },
+          onTap: abrir,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
@@ -703,28 +732,34 @@ class _PrimaryButton extends StatelessWidget {
     final accent = context.colorAccentFill;
     final cor = outlined ? context.colorAccent : accent;
 
-    return Material(
-      color: outlined ? Colors.transparent : accent,
-      shape: StadiumBorder(
-        side: outlined ? BorderSide(color: cor, width: 1.5) : BorderSide.none,
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp4),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.instrumentSans(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: outlined
-                      ? context.colorAccentText
-                      : AppColors.nightCream,
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: outlined ? Colors.transparent : accent,
+          shape: StadiumBorder(
+            side:
+                outlined ? BorderSide(color: cor, width: 1.5) : BorderSide.none,
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp4),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: outlined
+                          ? context.colorAccentText
+                          : AppColors.nightCream,
+                    ),
+                  ),
                 ),
               ),
             ),

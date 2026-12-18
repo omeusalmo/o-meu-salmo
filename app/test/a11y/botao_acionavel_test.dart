@@ -60,7 +60,7 @@ void main() {
 
     expect(find.text(CopyApoio.naoPerguntarMais), findsOneWidget,
         reason: 'pré-condição: o link da terceira exibição está na tela');
-    expect(_botoesSemAcao(tester), isEmpty);
+    expect(botoesSemAcao(tester), isEmpty);
 
     handle.dispose();
   });
@@ -72,7 +72,7 @@ void main() {
 
     expect(find.text('R\$ 10,00'), findsOneWidget,
         reason: 'pré-condição: a lista de valores está na tela');
-    expect(_botoesSemAcao(tester), isEmpty);
+    expect(botoesSemAcao(tester), isEmpty);
 
     handle.dispose();
   });
@@ -96,7 +96,7 @@ void main() {
         hasFocusAction: true,
       ),
     );
-    expect(_botoesSemAcao(tester), isEmpty);
+    expect(botoesSemAcao(tester), isEmpty);
 
     handle.dispose();
   });
@@ -111,36 +111,9 @@ void main() {
       tamanho: const Size(360, 1500),
     );
 
-    expect(_botoesSemAcao(tester), isEmpty);
+    expect(botoesSemAcao(tester), isEmpty);
     handle.dispose();
   });
-}
-
-/// Rótulo de todo nó que se diz botão e não tem ação de toque. Vazio = certo.
-List<String> _botoesSemAcao(WidgetTester tester) {
-  final falhas = <String>[];
-
-  void visitar(SemanticsNode no) {
-    final dados = no.getSemanticsData();
-    if (dados.flagsCollection.isButton &&
-        !dados.hasAction(SemanticsAction.tap)) {
-      falhas.add('"${dados.label}" (botão sem ação de toque — '
-          'excludeSemantics em cima de um tocável?)');
-    }
-    no.visitChildren((filho) {
-      visitar(filho);
-      return true;
-    });
-  }
-
-  // Sobe até a raiz a partir de um nó qualquer da tela: `pipelineOwner` está
-  // deprecado e a árvore de semântica não tem outro ponto de entrada estável.
-  var raiz = tester.getSemantics(find.byType(Scaffold).first);
-  while (raiz.parent != null) {
-    raiz = raiz.parent!;
-  }
-  visitar(raiz);
-  return falhas;
 }
 
 Widget _app(Widget corpo) => MaterialApp(
