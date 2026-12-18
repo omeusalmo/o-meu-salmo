@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,14 +18,27 @@ class MainShell extends ConsumerWidget {
     // Todo caminho de entrada passa por aqui: mantém a liberação da reflexão do
     // Salmo do dia gravada (ver unlockedPsalmsProvider).
     ref.listen(unlockedPsalmsProvider, (_, __) {});
-    return Scaffold(
-      backgroundColor: context.colorBg,
-      body: navigationShell,
-      bottomNavigationBar: MainTabBar(
-        selectedIndex: navigationShell.currentIndex,
-        onSelected: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
+    // A splash deixa a barra de status clara; aqui ela passa a seguir o tema, e
+    // a barra de navegação do sistema ganha a cor da tab bar.
+    final icones = context.isDark ? Brightness.light : Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: icones,
+        statusBarBrightness: context.isDark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: context.colorSurface,
+        systemNavigationBarIconBrightness: icones,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: context.colorBg,
+        body: navigationShell,
+        bottomNavigationBar: MainTabBar(
+          selectedIndex: navigationShell.currentIndex,
+          onSelected: (index) => navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          ),
         ),
       ),
     );
@@ -73,6 +87,7 @@ class MainTabBar extends StatelessWidget {
                 Expanded(child: _Tab(
                   icon: _tabs[i].$1,
                   label: _tabs[i].$2,
+                  posicao: 'guia ${i + 1} de ${_tabs.length}',
                   selected: i == selectedIndex,
                   onTap: () => onSelected(i),
                 )),
@@ -87,12 +102,14 @@ class MainTabBar extends StatelessWidget {
 class _Tab extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String posicao;
   final bool selected;
   final VoidCallback onTap;
 
   const _Tab({
     required this.icon,
     required this.label,
+    required this.posicao,
     required this.selected,
     required this.onTap,
   });
@@ -103,7 +120,7 @@ class _Tab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      label: '$label, $posicao',
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(
