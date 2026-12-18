@@ -45,7 +45,7 @@ void main() {
     await _home(tester);
 
     expect(find.byType(ApoioCardHome), findsNothing);
-    expect(find.text(CopyApoio.cardTitulo), findsNothing);
+    expect(find.text(CopyApoio.cardCorpo), findsNothing);
   });
 
   testWidgets('loja com produto: o card aparece', (tester) async {
@@ -53,7 +53,7 @@ void main() {
     await _home(tester);
 
     expect(find.byType(ApoioCardHome), findsOneWidget);
-    expect(find.text(CopyApoio.cardTitulo), findsOneWidget);
+    expect(find.text(CopyApoio.cardCorpo), findsOneWidget);
   });
 }
 

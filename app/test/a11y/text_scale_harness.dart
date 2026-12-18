@@ -437,3 +437,30 @@ double? escalaDoPrimeiroOverflow(
   }
   return null;
 }
+
+/// Rótulo de todo nó que se diz botão e não tem ação de toque. Vazio = certo.
+List<String> botoesSemAcao(WidgetTester tester) {
+  final falhas = <String>[];
+
+  void visitar(SemanticsNode no) {
+    final dados = no.getSemanticsData();
+    if (dados.flagsCollection.isButton &&
+        !dados.hasAction(SemanticsAction.tap)) {
+      falhas.add('"${dados.label}" (botão sem ação de toque — '
+          'excludeSemantics em cima de um tocável?)');
+    }
+    no.visitChildren((filho) {
+      visitar(filho);
+      return true;
+    });
+  }
+
+  // Sobe até a raiz a partir de um nó qualquer da tela: `pipelineOwner` está
+  // deprecado e a árvore de semântica não tem outro ponto de entrada estável.
+  var raiz = tester.getSemantics(find.byType(Scaffold).first);
+  while (raiz.parent != null) {
+    raiz = raiz.parent!;
+  }
+  visitar(raiz);
+  return falhas;
+}

@@ -193,6 +193,17 @@ class AnalyticsService {
   Future<void> logCollectionOpened(String id) =>
       _log('collection_opened', {'collection_id': id});
 
+  /// Toque na Home. [target]: ler, reler, colecao, respirar ou apoiar.
+  /// [collectionId] só com `colecao` (id agregado, nunca o título).
+  Future<void> logHomeTap(String target, {String? collectionId}) =>
+      _log('home_tap', {
+        'target': target,
+        if (collectionId != null) 'collection_id': collectionId,
+      });
+
+  /// Um ciclo completo de respiração (9s) em /respirar.
+  Future<void> logRespirarConcluido() => _log('respirar_concluido');
+
   /// Usuário realizou uma busca.
   Future<void> logSearch(String query, bool hasResults) =>
       _log('psalm_search', {

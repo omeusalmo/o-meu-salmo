@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/analytics/analytics_service.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -51,7 +52,14 @@ class _BreathingCircleState extends State<BreathingCircle>
     _started = true;
 
     _animar = !MediaQuery.of(context).disableAnimations;
-    if (_animar) _ctrl.repeat();
+    // Primeiro ciclo completo = respirar_concluido; depois segue em loop.
+    if (_animar) {
+      _ctrl.forward().whenComplete(() {
+        if (!mounted) return;
+        AnalyticsService.instance.logRespirarConcluido();
+        _ctrl.repeat();
+      });
+    }
   }
 
   @override

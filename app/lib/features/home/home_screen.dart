@@ -1,23 +1,25 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/analytics/analytics_service.dart';
 import '../../core/apoio/apoio_service.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/salmo.dart';
+import '../../data/providers/jornada_provider.dart';
+import '../../data/providers/onboarding_provider.dart';
 import '../../data/providers/salmos_providers.dart';
 import '../../shared/widgets/apoio_card.dart';
 import '../../shared/widgets/apoio_gatilho.dart';
-import '../../shared/widgets/eyebrow_label.dart';
 import '../../shared/widgets/staggered_entrance.dart';
-import '../../shared/widgets/starfield_background.dart';
 import '../../shared/widgets/error_state_view.dart';
 import '../../shared/widgets/tema_chip.dart';
 import '../../shared/widgets/word_reveal_text.dart';
-import 'jornada_linha.dart';
 
 /// O card discreto de apoio deve aparecer nesta Home?
 ///
@@ -25,6 +27,10 @@ import 'jornada_linha.dart';
 /// (`ref.invalidate`) sem a Home precisar conhecer a regra.
 final mostrarCardApoioProvider =
     FutureProvider<bool>((ref) => ApoioService.instance.mostrarCard());
+
+/// Relógio da data na Home; testes fixam para o golden não mudar todo dia.
+@visibleForTesting
+DateTime Function() agoraHome = DateTime.now;
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -81,91 +87,139 @@ class HomeScreen extends ConsumerWidget {
 // Conteúdo principal
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _HomeContent extends StatelessWidget {
+// ─────────────────────────────────────────────────────────────────────────────
+// Conteúdo principal: hero "página de livro" + folha tonal até o fim da tela
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _HomeContent extends ConsumerWidget {
   final Salmo salmo;
   const _HomeContent({super.key, required this.salmo});
 
   @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        // Céu de partículas calmas atrás de todo o conteúdo (conceito LP V2)
-        const Positioned.fill(child: StarfieldBackground()),
-        CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.sp5, AppTheme.sp5, AppTheme.sp5, 0,
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Leu hoje? A leitura grava a Jornada (jornadaProvider), que atualiza a Home
+    // sozinha ao voltar. A contagem só vira recompensa depois de ler.
+    final j = ref.watch(jornadaProvider).valueOrNull;
+    final hoje = ref.watch(diaCivilProvider);
+    final leuHoje = j != null && j.ultimoDia == hoje;
+    final seguidos = leuHoje ? j.dias : 0;
+
+    // Brilho cobalto no topo, atrás do hero (nunca em texto).
+    final glow =
+        AppColors.cobalt500.withValues(alpha: context.isDark ? .22 : .12);
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.topCenter,
+                radius: 1.3,
+                colors: [glow, glow.withValues(alpha: 0)],
+                stops: const [0, .72],
               ),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.sp5,
+                AppTheme.sp2,
+                AppTheme.sp5,
+                AppTheme.sp10,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   const StaggeredEntrance(index: 0, child: _HomeHeader()),
-                  const SizedBox(height: AppTheme.sp10),
-
-                  const StaggeredEntrance(index: 1, child: _TodayGreeting()),
-                  const SizedBox(height: AppTheme.sp8),
-
+                  const SizedBox(height: AppTheme.sp4),
                   StaggeredEntrance(
-                    index: 2,
-                    child: _PsalmHeroSection(salmo: salmo),
+                    index: 1,
+                    child: _PsalmHero(salmo: salmo, seguidos: seguidos),
                   ),
-                  const SizedBox(height: AppTheme.sp6),
-
-                  // ── Versículo-âncora (em âmbar, palavra a palavra) ────────
-                  if (salmo.versiculos.isNotEmpty) ...[
+                  if (salmo.versiculos.isNotEmpty)
                     StaggeredEntrance(
-                      index: 3,
+                      index: 2,
                       child: _AnchorVerse(texto: salmo.versiculos.first),
                     ),
-                    const SizedBox(height: AppTheme.sp8),
-                  ],
-
-                  // ── CTAs ──────────────────────────────────────────────────
                   StaggeredEntrance(
-                    index: 4,
+                    index: 3,
                     child: _PrimaryButton(
-                      label: 'Ler o salmo',
-                      onTap: () => context.push('/salmos/${salmo.numero}'),
+                      label: leuHoje ? 'Reler o salmo' : 'Ler o salmo',
+                      outlined: leuHoje,
+                      onTap: () {
+                        AnalyticsService.instance
+                            .logHomeTap(leuHoje ? 'reler' : 'ler');
+                        context.push('/salmos/${salmo.numero}');
+                      },
                     ),
                   ),
-
                   if (salmo.reflexao?.isNotEmpty == true) ...[
                     const SizedBox(height: AppTheme.sp3),
-                    StaggeredEntrance(
-                      index: 5,
-                      child: _ReflexaoLiberadaChip(
-                        onTap: () => context.push('/salmos/${salmo.numero}'),
+                    Text(
+                      'A reflexão de hoje já está aberta.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.instrumentSans(
+                        fontSize: 13,
+                        height: _kAlturaUi,
+                        color: context.colorMuted,
                       ),
                     ),
                   ],
-                  const StaggeredEntrance(index: 5, child: JornadaLinha()),
-
-                  const SizedBox(height: AppTheme.sp12),
-
-                  // ── Respirar — pausa guiada com o Salmo 46 ────────────────
-                  const StaggeredEntrance(
-                    index: 6,
-                    child: _RespirarCard(),
-                  ),
-
-                  const SizedBox(height: AppTheme.sp3),
-
-                  // ── Atalho coleções ───────────────────────────────────────
-                  const StaggeredEntrance(
-                    index: 7,
-                    child: _CollectionsShortcut(),
-                  ),
-
-                  // ── Apoio — sempre o último, nunca acima do Salmo do dia ──
-                  const _ApoioCardSlot(),
-
-                  const SizedBox(height: AppTheme.sp10),
-                ]),
+                ],
               ),
             ),
-          ],
+          ),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _Sheet(),
         ),
       ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Folha tonal: sentimentos, respirar e apoio
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _Sheet extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.sp5,
+        AppTheme.sp8,
+        AppTheme.sp5,
+        AppTheme.sp6,
+      ),
+      decoration: BoxDecoration(
+        color: context.colorSurface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppTheme.radiusLg),
+        ),
+        border: Border(top: BorderSide(color: context.colorBorder)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Como você está hoje?',
+            style: GoogleFonts.playfairDisplay(
+              fontSize: 20,
+              fontWeight: FontWeight.w400,
+              height: _kAlturaUi,
+              color: context.colorTitle,
+            ),
+          ),
+          const SizedBox(height: AppTheme.sp4),
+          const StaggeredEntrance(index: 5, child: _FeelingChips()),
+          const SizedBox(height: AppTheme.sp10),
+          const StaggeredEntrance(index: 6, child: _RespirarCard()),
+          // Apoio: sempre o último, nunca acima do Salmo do dia.
+          const _ApoioCardSlot(),
+        ],
+      ),
     );
   }
 }
@@ -188,7 +242,7 @@ class _ApoioCardSlot extends ConsumerWidget {
     if (!mostrar) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppTheme.sp5),
+      padding: const EdgeInsets.only(top: AppTheme.sp8),
       child: ApoioCardHome(
         onDispensar: () => ref.invalidate(mostrarCardApoioProvider),
       ),
@@ -199,12 +253,27 @@ class _ApoioCardSlot extends ConsumerWidget {
 // Data em português sem depender do pacote intl
 String _formatDate(DateTime d) {
   const days = [
-    'domingo', 'segunda-feira', 'terça-feira', 'quarta-feira',
-    'quinta-feira', 'sexta-feira', 'sábado',
+    'domingo',
+    'segunda-feira',
+    'terça-feira',
+    'quarta-feira',
+    'quinta-feira',
+    'sexta-feira',
+    'sábado',
   ];
   const months = [
-    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
   ];
   // weekday: 1=seg … 7=dom → índice 0=dom
   return '${days[d.weekday % 7]}, ${d.day} de ${months[d.month - 1]}';
@@ -219,44 +288,47 @@ class _HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = context.colorText;
-
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: 'O MEU ',
-                style: GoogleFonts.instrumentSans(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 2.8,
-                  color: muted,
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              text: 'O meu ',
+              children: [
+                TextSpan(
+                  text: 'Salmo',
+                  style: TextStyle(
+                    fontStyle: FontStyle.italic,
+                    color: context.colorAccentText,
+                  ),
                 ),
-              ),
-              TextSpan(
-                text: 'Salmo',
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 19,
-                  fontStyle: FontStyle.italic,
-                  fontWeight: FontWeight.w400,
-                  // Wordmark em 19px: abaixo dos 28px da regra de display.
-                  color: context.colorAccentText,
-                  height: 1.0,
-                ),
-              ),
-            ],
+              ],
+            ),
+            style: GoogleFonts.playfairDisplay(
+              fontSize: 18,
+              fontWeight: FontWeight.w400,
+              height: _kAlturaUi,
+              color: context.colorTitle,
+            ),
           ),
         ),
-        const Spacer(),
-        Semantics(
-          label: 'Configurações',
-          button: true,
-          child: GestureDetector(
+        // Alvo de 48dp; o ícone encosta na margem (-12) como no mock.
+        Transform.translate(
+          offset: const Offset(AppTheme.sp3, 0),
+          child: Semantics(
+            label: 'Ajustes',
+            button: true,
+            excludeSemantics: true,
             onTap: () => context.push('/ajustes'),
-            child: Icon(Icons.settings_outlined, size: 20, color: muted),
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: IconButton(
+                onPressed: () => context.push('/ajustes'),
+                icon: Icon(Icons.settings_outlined,
+                    size: 22, color: context.colorText),
+              ),
+            ),
           ),
         ),
       ],
@@ -265,108 +337,117 @@ class _HomeHeader extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// "sexta-feira, 7 de agosto" + "Para hoje,"
+// Data, "Para hoje,", "Salmo N", título e temas
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _TodayGreeting extends StatelessWidget {
-  const _TodayGreeting();
+class _PsalmHero extends StatelessWidget {
+  final Salmo salmo;
+
+  /// Dias seguidos; só vem preenchido depois de ler hoje.
+  final int seguidos;
+  const _PsalmHero({required this.salmo, required this.seguidos});
 
   @override
   Widget build(BuildContext context) {
+    final temas = salmo.temas.take(2).map(temaLabel).join(' · ');
+    final data = _formatDate(agoraHome());
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          _formatDate(DateTime.now()),
-          style: GoogleFonts.instrumentSans(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            color: context.colorText,
-            letterSpacing: 0.5,
+        Semantics(
+          label: seguidos >= 2 ? '$data. $seguidos dias seguidos.' : data,
+          excludeSemantics: true,
+          child: Text.rich(
+            TextSpan(
+              text: data,
+              children: [
+                if (seguidos >= 2) ...[
+                  const TextSpan(text: ' · '),
+                  TextSpan(
+                    text: '$seguidos',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 18,
+                      fontStyle: FontStyle.italic,
+                      color: context.colorAccentText,
+                    ),
+                  ),
+                  const TextSpan(text: ' dias seguidos'),
+                ],
+              ],
+            ),
+            style: GoogleFonts.instrumentSans(
+              fontSize: 13,
+              height: _kAlturaUi,
+              color: context.colorMuted,
+            ),
           ),
         ),
-        const SizedBox(height: AppTheme.sp1),
+        const SizedBox(height: AppTheme.sp8),
         Text(
           'Para hoje,',
           style: GoogleFonts.playfairDisplay(
             fontSize: 22,
             fontStyle: FontStyle.italic,
             fontWeight: FontWeight.w400,
-            color: context.colorTitle,
-            height: 1.1,
+            height: _kAlturaUi,
+            color: context.colorText,
           ),
         ),
-      ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Número hero do salmo — "Salmo N", título, temas
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _PsalmHeroSection extends StatelessWidget {
-  final Salmo salmo;
-  const _PsalmHeroSection({required this.salmo});
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.colorAccent;
-    final titleClr = context.colorTitle;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        RichText(
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          text: TextSpan(
-            style: GoogleFonts.playfairDisplay(
-              fontSize: 52,
-              fontWeight: FontWeight.w400,
-              color: titleClr,
-              height: 0.88,
-              letterSpacing: -1.3,
-            ),
-            children: [
-              const TextSpan(text: 'Salmo '),
-              TextSpan(
-                text: '${salmo.numero}',
-                // Herda os 52px Playfair w400 do pai: cumpre as quatro
-                // condições da regra de display do DS, então colorAccent aqui
-                // é proposital. Não "corrija" para o acento de texto.
-                style: TextStyle(
-                  fontStyle: FontStyle.italic,
-                  color: accent,
+        const SizedBox(height: AppTheme.sp1),
+        // 60px x 2.0x passa de 320dp: encolhe só o número hero, nunca corta.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              text: 'Salmo ',
+              children: [
+                TextSpan(
+                  text: '${salmo.numero}',
+                  style: TextStyle(
+                    fontStyle: FontStyle.italic,
+                    color: context.colorAccentText,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
+            style: GoogleFonts.playfairDisplay(
+              fontSize: 60,
+              fontWeight: FontWeight.w400,
+              color: context.colorTitle,
+              height: 1.05,
+            ),
           ),
         ),
+        const SizedBox(height: AppTheme.sp3),
         if (salmo.titulo.isNotEmpty) ...[
-          const SizedBox(height: AppTheme.sp2),
           Text(
             salmo.titulo,
             style: GoogleFonts.instrumentSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
+              fontSize: 15,
+              height: _kAlturaUi,
               color: context.colorText,
-              letterSpacing: 0.2,
             ),
           ),
+          const SizedBox(height: AppTheme.sp1),
         ],
-        if (salmo.temas.isNotEmpty) ...[
-          const SizedBox(height: AppTheme.sp3),
-          // Emoção da curadoria — reforça o sentimento do dia.
-          TemaChips(salmo.temas, max: 2),
-        ],
+        if (temas.isNotEmpty)
+          Text(
+            temas,
+            style: GoogleFonts.instrumentSans(
+              fontSize: 13,
+              height: _kAlturaUi,
+              color: context.colorMuted,
+            ),
+          ),
       ],
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Versículo-âncora (em âmbar, palavra a palavra)
+// Versículo-âncora: fio dourado + Cormorant itálico, sem barra lateral
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _AnchorVerse extends StatelessWidget {
@@ -375,71 +456,27 @@ class _AnchorVerse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.colorAccent;
+    final gold = context.colorVerse;
 
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: accent, width: 2)),
-      ),
-      padding: const EdgeInsets.only(left: AppTheme.sp4),
-      child: WordRevealText(
-        text: texto,
-        delay: const Duration(milliseconds: 450),
-        style: GoogleFonts.cormorant(
-          fontSize: 19,
-          fontStyle: FontStyle.italic,
-          fontWeight: FontWeight.w400,
-          height: 1.6,
-          color: context.colorVerse,
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Pill "reflexão liberada"
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _ReflexaoLiberadaChip extends StatelessWidget {
-  final VoidCallback onTap;
-  const _ReflexaoLiberadaChip({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.colorAccent;
-    // Ícone e rótulo em cima do tinte: acento de texto, senão dá 3.99:1.
-    final accentText = context.colorAccentText;
-
-    return Semantics(
-      label: 'Reflexão liberada. Abrir o Salmo.',
-      button: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: accent.withAlpha(18),
-            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-            border: Border.all(color: accent.withAlpha(60), width: 0.5),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppTheme.sp8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(width: 28, height: 2, color: gold),
+          const SizedBox(height: AppTheme.sp4),
+          WordRevealText(
+            text: texto,
+            delay: const Duration(milliseconds: 450),
+            style: GoogleFonts.cormorant(
+              fontSize: 27,
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w400,
+              height: 1.22,
+              color: gold,
+            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.lock_open_outlined, size: 12, color: accentText),
-              const SizedBox(width: 5),
-              Text(
-                'reflexão liberada',
-                style: GoogleFonts.instrumentSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: accentText,
-                  letterSpacing: 0.3,
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -454,73 +491,51 @@ class _RespirarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleClr = context.colorTitle;
-    final textClr  = context.colorText;
-    final accent   = context.colorAccent;
+    void abrir() {
+      HapticFeedback.selectionClick();
+      AnalyticsService.instance.logHomeTap('respirar');
+      context.push('/respirar');
+    }
 
     return Semantics(
-      label: 'Respirar. Um minuto de pausa com o Salmo 46.',
+      label: 'Respirar um minuto, com o Salmo 46',
       button: true,
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          context.push('/respirar');
-        },
-        child: Container(
-          padding: const EdgeInsets.all(AppTheme.sp5),
-          decoration: BoxDecoration(
-            color: context.colorSurface,
-            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-            border: Border.all(color: context.colorBorder, width: 0.5),
-          ),
-          child: Row(
+      excludeSemantics: true,
+      onTap: abrir,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        onTap: abrir,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 168),
+          // Orbe no topo, texto colado embaixo com 8dp, como o mock.
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.cobalt400.withAlpha(95),
-                      AppColors.cobalt500.withAlpha(0),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: AppColors.cobalt400.withAlpha(70),
-                    width: 0.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppTheme.sp4),
-              Expanded(
+              const _Orbe(),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppTheme.sp2),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Respirar',
-                      style: GoogleFonts.playfairDisplay(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w400,
-                        color: titleClr,
-                        height: 1.1,
-                      ),
+                      'Respirar um minuto',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 16,
+                          height: _kAlturaUi,
+                          color: context.colorTitle),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Um minuto de pausa com o Salmo 46.',
-                      style: GoogleFonts.cormorant(
-                        fontSize: 15,
-                        fontStyle: FontStyle.italic,
-                        fontWeight: FontWeight.w400,
-                        color: textClr,
-                        height: 1.4,
-                      ),
+                      'com o Salmo 46',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 13,
+                          height: _kAlturaUi,
+                          color: context.colorMuted),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward_rounded, size: 14, color: accent),
             ],
           ),
         ),
@@ -529,85 +544,175 @@ class _RespirarCard extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Atalho para Coleções
-// ─────────────────────────────────────────────────────────────────────────────
+/// Orbe que respira: ciclo de 6s (3s + reverse). Parada com "remover animações".
+class _Orbe extends StatefulWidget {
+  const _Orbe();
 
-class _CollectionsShortcut extends StatelessWidget {
-  const _CollectionsShortcut();
+  @override
+  State<_Orbe> createState() => _OrbeState();
+}
+
+class _OrbeState extends State<_Orbe> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+    value: 0.5,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+      _c.value = 0.5;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isDark   = context.isDark;
-    final titleClr = context.colorTitle;
-    final accent   = context.colorAccent;
-    // O card já é tingido de cobalto; o "Ver coleções" em cima dele precisa do
-    // acento de texto, senão dá 3.91:1 no escuro.
-    final accentText = context.colorAccentText;
-    final cardBg   = isDark
-        ? AppColors.cobalt600.withAlpha(45)
-        : AppColors.cobalt400.withAlpha(25);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final o1 = dark
+        ? AppColors.cobalt350.withValues(alpha: .95)
+        : AppColors.cobalt500.withValues(alpha: .45);
+    final o2 = AppColors.cobalt500.withValues(alpha: dark ? .75 : .22);
+    final t = CurvedAnimation(parent: _c, curve: Curves.easeInOut);
 
-    return Container(
-      padding: const EdgeInsets.all(AppTheme.sp5),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-        border: Border.all(color: accent.withAlpha(50), width: 0.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const EyebrowLabel('Encontre pelo que sente'),
-          const SizedBox(height: AppTheme.sp2),
-          Text(
-            'Como você está\nse sentindo hoje?',
-            style: GoogleFonts.playfairDisplay(
-              fontSize: 24,
-              fontWeight: FontWeight.w400,
-              color: titleClr,
-              height: 1.1,
-              letterSpacing: -0.36,
-            ),
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 112,
+        height: 112,
+        child: AnimatedBuilder(
+          animation: t,
+          builder: (_, child) => Opacity(
+            opacity: .7 + .3 * t.value,
+            child: Transform.scale(scale: .88 + .24 * t.value, child: child),
           ),
-          const SizedBox(height: AppTheme.sp1 + 2),
-          Text(
-            'Escolha um sentimento — eu encontro as palavras.',
-            style: GoogleFonts.cormorant(
-              fontSize: 16,
-              fontStyle: FontStyle.italic,
-              fontWeight: FontWeight.w400,
-              color: context.colorText,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: AppTheme.sp4),
-          Semantics(
-            label: 'Ver coleções',
-            button: true,
-            child: GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                context.go('/colecoes');
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Ver coleções',
-                      style: AppTheme.emphasis14(accentText),
-                    ),
-                    const SizedBox(width: AppTheme.sp1),
-                    Icon(Icons.arrow_forward_rounded,
-                        size: 14, color: accentText),
-                  ],
+          // ponytail: se o blur pesar em aparelho fraco, trocar por gradiente
+          // mais suave sem ImageFiltered.
+          child: RepaintBoundary(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.24, -0.36),
+                    radius: 0.92,
+                    colors: [o1, o2, o2.withValues(alpha: 0)],
+                    stops: const [0, .55, .75],
+                  ),
                 ),
               ),
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sentimentos: cada chip abre a coleção correspondente (/colecoes/:id)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Altura de linha dos textos de UI do mock (line-height normal).
+const _kAlturaUi = 1.25;
+
+const _kSentimentos = [
+  ('ansiedade', 'Ansiedade'),
+  ('sono', 'Sono'),
+  ('gratidao', 'Gratidão'),
+  ('luto', 'Luto'),
+  ('esperanca', 'Esperança'),
+  ('perdao', 'Perdão'),
+  ('louvor', 'Louvor'),
+  ('protecao', 'Proteção'),
+];
+
+class _FeelingChips extends ConsumerWidget {
+  const _FeelingChips();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Emoção salva (onboarding/Ajustes) abre a faixa e é a líder; sem ela
+    // (ou 'paz', sem chip), ordem padrão e nenhum líder.
+    final salva = ref.watch(emocaoInicialProvider).colecaoId;
+    final lider = _kSentimentos.where((c) => c.$1 == salva);
+    return Wrap(
+      spacing: AppTheme.sp2,
+      runSpacing: AppTheme.sp2,
+      children: [
+        for (final (id, label) in [
+          ...lider,
+          ..._kSentimentos.where((c) => c.$1 != salva),
+        ])
+          _FeelingChip(
+              id: id, label: label, lead: lider.isNotEmpty && id == salva),
+      ],
+    );
+  }
+}
+
+class _FeelingChip extends StatelessWidget {
+  final String id;
+  final String label;
+  final bool lead;
+  const _FeelingChip(
+      {required this.id, required this.label, this.lead = false});
+
+  @override
+  Widget build(BuildContext context) {
+    void abrir() {
+      HapticFeedback.selectionClick();
+      AnalyticsService.instance.logHomeTap('colecao', collectionId: id);
+      context.push('/colecoes/$id');
+    }
+
+    return Semantics(
+      label: '$label${lead ? ', sua escolha' : ''}. '
+          'Abrir os Salmos para ${label.toLowerCase()}.',
+      button: true,
+      excludeSemantics: true,
+      onTap: abrir,
+      child: Material(
+        color: context.colorBg,
+        shape: StadiumBorder(
+          side: lead
+              ? BorderSide(color: context.colorAccentText, width: 1.5)
+              : BorderSide(color: context.colorBorder),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: abrir,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: GoogleFonts.instrumentSans(
+                        fontSize: 14,
+                        color: lead ? context.colorTitle : context.colorText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -621,34 +726,53 @@ class _PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
 
-  const _PrimaryButton({required this.label, this.onTap});
+  /// Contorno em vez de preenchido: o Salmo de hoje já foi lido.
+  final bool outlined;
+
+  const _PrimaryButton({
+    required this.label,
+    this.onTap,
+    this.outlined = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     // Preenchimento sólido com creme por cima: cobalt500 nos dois modos
     // (6.08:1). Com o acento do tema escuro cairia para 4.10:1.
     final accent = context.colorAccentFill;
+    final cor = outlined ? context.colorAccent : accent;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: AppTheme.sp3 + 2),
-        decoration: BoxDecoration(
-          color: accent,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.cobalt600.withAlpha(77),
-              blurRadius: 30,
-              offset: const Offset(0, 12),
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: outlined ? Colors.transparent : accent,
+          shape: StadiumBorder(
+            side:
+                outlined ? BorderSide(color: cor, width: 1.5) : BorderSide.none,
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp4),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: outlined
+                          ? context.colorAccentText
+                          : AppColors.nightCream,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: AppTheme.emphasisTracked15(AppColors.nightCream),
           ),
         ),
       ),

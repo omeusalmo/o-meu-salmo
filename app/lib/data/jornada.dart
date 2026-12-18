@@ -19,9 +19,3 @@ Jornada registrarDia(Jornada atual, int hoje) {
     dias: hoje == ultimo + 1 ? atual.dias + 1 : 1,
   );
 }
-
-/// A contagem aparece só enquanto a corrente vive: hoje ou ontem.
-bool jornadaViva(Jornada j, int hoje) {
-  final ultimo = j.ultimoDia;
-  return ultimo != null && j.dias > 0 && (ultimo == hoje || ultimo == hoje - 1);
-}
