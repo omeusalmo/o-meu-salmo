@@ -8,6 +8,7 @@ import '../../core/apoio/apoio_service.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/salmo.dart';
+import '../../data/providers/jornada_provider.dart';
 import '../../data/providers/salmos_providers.dart';
 import '../../shared/widgets/apoio_card.dart';
 import '../../shared/widgets/apoio_gatilho.dart';
@@ -15,7 +16,6 @@ import '../../shared/widgets/staggered_entrance.dart';
 import '../../shared/widgets/error_state_view.dart';
 import '../../shared/widgets/tema_chip.dart';
 import '../../shared/widgets/word_reveal_text.dart';
-import 'jornada_linha.dart';
 
 /// O card discreto de apoio deve aparecer nesta Home?
 ///
@@ -83,12 +83,19 @@ class HomeScreen extends ConsumerWidget {
 // Conteúdo principal: hero "página de livro" + folha tonal até o fim da tela
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _HomeContent extends StatelessWidget {
+class _HomeContent extends ConsumerWidget {
   final Salmo salmo;
   const _HomeContent({super.key, required this.salmo});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Leu hoje? A leitura grava a Jornada (jornadaProvider), que atualiza a Home
+    // sozinha ao voltar. A contagem só vira recompensa depois de ler.
+    final j = ref.watch(jornadaProvider).valueOrNull;
+    final hoje = ref.watch(diaCivilProvider);
+    final leuHoje = j != null && j.ultimoDia == hoje;
+    final seguidos = leuHoje ? j.dias : 0;
+
     // Brilho cobalto no topo, atrás do hero (nunca em texto).
     final glow =
         AppColors.cobalt500.withValues(alpha: context.isDark ? .30 : .12);
@@ -119,7 +126,7 @@ class _HomeContent extends StatelessWidget {
                   const SizedBox(height: AppTheme.sp4),
                   StaggeredEntrance(
                     index: 1,
-                    child: _PsalmHero(salmo: salmo),
+                    child: _PsalmHero(salmo: salmo, seguidos: seguidos),
                   ),
                   if (salmo.versiculos.isNotEmpty)
                     StaggeredEntrance(
@@ -129,7 +136,8 @@ class _HomeContent extends StatelessWidget {
                   StaggeredEntrance(
                     index: 3,
                     child: _PrimaryButton(
-                      label: 'Ler o salmo',
+                      label: leuHoje ? 'Reler o salmo' : 'Ler o salmo',
+                      outlined: leuHoje,
                       onTap: () => context.push('/salmos/${salmo.numero}'),
                     ),
                   ),
@@ -144,7 +152,6 @@ class _HomeContent extends StatelessWidget {
                       ),
                     ),
                   ],
-                  const StaggeredEntrance(index: 4, child: JornadaLinha()),
                 ],
               ),
             ),
@@ -319,20 +326,46 @@ class _HomeHeader extends StatelessWidget {
 
 class _PsalmHero extends StatelessWidget {
   final Salmo salmo;
-  const _PsalmHero({required this.salmo});
+
+  /// Dias seguidos; só vem preenchido depois de ler hoje.
+  final int seguidos;
+  const _PsalmHero({required this.salmo, required this.seguidos});
 
   @override
   Widget build(BuildContext context) {
     final temas = salmo.temas.take(2).map(temaLabel).join(' · ');
+    final data = _formatDate(DateTime.now());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          _formatDate(DateTime.now()),
-          style: GoogleFonts.instrumentSans(
-            fontSize: 13,
-            color: context.colorMuted,
+        Semantics(
+          label: seguidos >= 2
+              ? '$data. $seguidos dias seguidos.'
+              : data,
+          excludeSemantics: true,
+          child: Text.rich(
+            TextSpan(
+              text: data,
+              children: [
+                if (seguidos >= 2) ...[
+                  const TextSpan(text: ' · '),
+                  TextSpan(
+                    text: '$seguidos',
+                    style: GoogleFonts.playfairDisplay(
+                      fontSize: 18,
+                      fontStyle: FontStyle.italic,
+                      color: context.colorAccentText,
+                    ),
+                  ),
+                  const TextSpan(text: ' dias seguidos'),
+                ],
+              ],
+            ),
+            style: GoogleFonts.instrumentSans(
+              fontSize: 13,
+              color: context.colorMuted,
+            ),
           ),
         ),
         const SizedBox(height: AppTheme.sp8),
@@ -606,17 +639,27 @@ class _PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
 
-  const _PrimaryButton({required this.label, this.onTap});
+  /// Contorno em vez de preenchido: o Salmo de hoje já foi lido.
+  final bool outlined;
+
+  const _PrimaryButton({
+    required this.label,
+    this.onTap,
+    this.outlined = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     // Preenchimento sólido com creme por cima: cobalt500 nos dois modos
     // (6.08:1). Com o acento do tema escuro cairia para 4.10:1.
     final accent = context.colorAccentFill;
+    final cor = outlined ? context.colorAccent : accent;
 
     return Material(
-      color: accent,
-      shape: const StadiumBorder(),
+      color: outlined ? Colors.transparent : accent,
+      shape: StadiumBorder(
+        side: outlined ? BorderSide(color: cor, width: 1.5) : BorderSide.none,
+      ),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -631,7 +674,9 @@ class _PrimaryButton extends StatelessWidget {
                 style: GoogleFonts.instrumentSans(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.nightCream,
+                  color: outlined
+                      ? context.colorAccentText
+                      : AppColors.nightCream,
                 ),
               ),
             ),

@@ -25,11 +25,8 @@ void main() {
       (tester) async {
     await _montar(tester);
 
-    expect(find.text(CopyApoio.cardTitulo), findsOneWidget);
     expect(find.text(CopyApoio.cardCorpo), findsOneWidget);
     expect(find.text(CopyApoio.cardCta), findsOneWidget);
-    // Eyebrow em caixa alta na tela, texto original no TalkBack.
-    expect(find.text(CopyApoio.cardEyebrow.toUpperCase()), findsOneWidget);
   });
 
   testWidgets('o X tem 48dp e rótulo de acessibilidade', (tester) async {
@@ -71,7 +68,7 @@ void main() {
         reason: 'Sem a data gravada, o card voltaria na próxima abertura.');
   });
 
-  testWidgets('"Apoiar o app" abre o sheet direto no valor, sem a pergunta',
+  testWidgets('"Apoiar" abre o sheet direto no valor, sem a pergunta',
       (tester) async {
     // Quem toca num card que já diz "apoie o app" não precisa ser perguntado se
     // o app faz companhia a ele.
@@ -85,15 +82,15 @@ void main() {
     expect(find.text('Apoiar com R\$ 10,00'), findsOneWidget);
   });
 
-  testWidgets('o botão do card não ocupa a linha inteira', (tester) async {
-    // O botão de largura total é do Salmo do dia. Este card é discreto: contorno,
-    // sem preenchimento, e um botão do tamanho do rótulo.
+  testWidgets('o link "Apoiar" tem alvo de 48dp e não ocupa a linha',
+      (tester) async {
     await _montar(tester);
 
-    final botao = tester.getSize(
+    final link = tester.getSize(
       find.ancestor(of: find.text(CopyApoio.cardCta), matching: find.byType(InkWell)).first,
     );
-    expect(botao.width, lessThan(320 - 40));
+    expect(link.height, greaterThanOrEqualTo(48.0));
+    expect(link.width, lessThan(320 - 40));
   });
 }
 

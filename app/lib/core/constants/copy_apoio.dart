@@ -74,12 +74,10 @@ class CopyApoio {
   static const feedbackCorpoEmail = 'Olá,\n\nO que senti falta no app:\n\n';
 
   // ── Card da Home ─────────────────────────────────────────────────────────
-  static const cardEyebrow = 'Apoie o app';
-  static const cardTitulo = 'O meu Salmo é gratuito';
   static const cardCorpo =
-      'Sem anúncios e sem assinatura. Se ele faz parte do seu dia, você pode '
-      'ajudar a mantê-lo assim.';
-  static const cardCta = 'Apoiar o app';
+      'O meu Salmo é feito por uma pessoa. Se ele tem sido companhia, você '
+      'pode ajudar a mantê-lo.';
+  static const cardCta = 'Apoiar';
   static const cardDispensar = 'Dispensar';
 
   // ── Ajustes ──────────────────────────────────────────────────────────────

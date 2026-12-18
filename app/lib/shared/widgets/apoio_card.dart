@@ -7,13 +7,11 @@ import '../../core/apoio/compra_service.dart';
 import '../../core/constants/copy_apoio.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
-import 'apoio_botao.dart';
 import 'apoio_sheet.dart';
-import 'eyebrow_label.dart';
 
 /// Card discreto de apoio na Home.
 ///
-/// Contorno e fundo transparente, nunca preenchido: ele não pode competir com o
+/// Contorno (1px) e fundo transparente, nunca preenchido: ele não pode competir com o
 /// Salmo do dia, que é o motivo de a pessoa ter aberto o app. Fica abaixo do
 /// conteúdo, sempre.
 ///
@@ -68,63 +66,57 @@ class _ApoioCardHomeState extends State<ApoioCardHome> {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-        border: Border.all(color: context.colorBorder, width: 0.5),
+        border: Border.all(color: context.colorBorder),
       ),
       child: Stack(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppTheme.sp5,
-              AppTheme.sp4,
               AppTheme.sp5,
-              AppTheme.sp4,
+              AppTheme.sp5,
+              AppTheme.sp2,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const EyebrowLabel(CopyApoio.cardEyebrow),
-                const SizedBox(height: AppTheme.sp2),
                 Padding(
-                  // Abre espaço para o X sem largura fixa: o título quebra antes
-                  // de passar por baixo do botão.
+                  // Abre espaço para o X sem largura fixa.
                   padding: const EdgeInsets.only(right: AppTheme.sp10),
                   child: Text(
-                    CopyApoio.cardTitulo,
-                    style: GoogleFonts.playfairDisplay(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w400,
-                      height: 1.2,
-                      color: context.colorTitle,
+                    CopyApoio.cardCorpo,
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: context.colorText,
                     ),
                   ),
                 ),
-                const SizedBox(height: AppTheme.sp1 + 2),
-                Text(
-                  CopyApoio.cardCorpo,
-                  style: GoogleFonts.instrumentSans(
-                    fontSize: 14,
-                    height: 1.55,
-                    color: context.colorText,
-                  ),
-                ),
-                const SizedBox(height: AppTheme.sp4),
-                // Alinha à esquerda e não ocupa a linha inteira: o botão de
-                // largura total é do Salmo do dia, não deste card.
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: BotaoApoio(
-                    rotulo: CopyApoio.cardCta,
-                    estilo: EstiloApoio.contorno,
-                    larguraTotal: false,
-                    onTap: _abrir,
+                // Link, não botão: o preenchido é do Salmo do dia.
+                InkWell(
+                  onTap: _abrir,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: 1,
+                      child: Text(
+                        CopyApoio.cardCta,
+                        style: GoogleFonts.instrumentSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: context.colorAccentText,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           Positioned(
-            top: 0,
-            right: 0,
+            top: AppTheme.sp1,
+            right: AppTheme.sp1,
             // MergeSemantics junta o rótulo com a ação de toque num nó só.
             // excludeSemantics derrubaria a ação junto com o ícone.
             child: MergeSemantics(
@@ -135,14 +127,13 @@ class _ApoioCardHomeState extends State<ApoioCardHome> {
                   onTap: _dispensar,
                   customBorder: const CircleBorder(),
                   child: SizedBox(
-                    // 48dp, o mínimo do DS — não o tamanho do ícone.
                     width: 48,
                     height: 48,
                     child: Center(
                       child: Icon(
                         Icons.close_rounded,
-                        size: 20,
-                        color: context.colorText,
+                        size: 16,
+                        color: context.colorMuted,
                       ),
                     ),
                   ),
