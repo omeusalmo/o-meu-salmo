@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/analytics/analytics_service.dart';
 import '../../core/apoio/apoio_service.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
@@ -25,6 +26,10 @@ import '../../shared/widgets/word_reveal_text.dart';
 /// (`ref.invalidate`) sem a Home precisar conhecer a regra.
 final mostrarCardApoioProvider =
     FutureProvider<bool>((ref) => ApoioService.instance.mostrarCard());
+
+/// Relógio da data na Home; testes fixam para o golden não mudar todo dia.
+@visibleForTesting
+DateTime Function() agoraHome = DateTime.now;
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -140,7 +145,11 @@ class _HomeContent extends ConsumerWidget {
                     child: _PrimaryButton(
                       label: leuHoje ? 'Reler o salmo' : 'Ler o salmo',
                       outlined: leuHoje,
-                      onTap: () => context.push('/salmos/${salmo.numero}'),
+                      onTap: () {
+                        AnalyticsService.instance
+                            .logHomeTap(leuHoje ? 'reler' : 'ler');
+                        context.push('/salmos/${salmo.numero}');
+                      },
                     ),
                   ),
                   if (salmo.reflexao?.isNotEmpty == true) ...[
@@ -336,7 +345,7 @@ class _PsalmHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final temas = salmo.temas.take(2).map(temaLabel).join(' · ');
-    final data = _formatDate(DateTime.now());
+    final data = _formatDate(agoraHome());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,6 +492,7 @@ class _RespirarCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         onTap: () {
           HapticFeedback.selectionClick();
+          AnalyticsService.instance.logHomeTap('respirar');
           context.push('/respirar');
         },
         child: ConstrainedBox(
@@ -640,6 +650,7 @@ class _FeelingChip extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: () {
             HapticFeedback.selectionClick();
+            AnalyticsService.instance.logHomeTap('colecao', collectionId: id);
             context.push('/colecoes/$id');
           },
           child: ConstrainedBox(
@@ -710,7 +721,7 @@ class _PrimaryButton extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.instrumentSans(
                   fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: outlined
                       ? context.colorAccentText
                       : AppColors.nightCream,

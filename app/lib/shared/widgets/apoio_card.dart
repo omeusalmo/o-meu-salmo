@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../core/analytics/analytics_service.dart';
 import '../../core/apoio/apoio_service.dart';
 import '../../core/apoio/compra_service.dart';
 import '../../core/constants/copy_apoio.dart';
@@ -43,6 +44,7 @@ class _ApoioCardHomeState extends State<ApoioCardHome> {
 
   Future<void> _abrir() async {
     HapticFeedback.selectionClick();
+    AnalyticsService.instance.logHomeTap('apoiar');
     await mostrarApoioSheet(
       context,
       comPergunta: false,
@@ -104,7 +106,7 @@ class _ApoioCardHomeState extends State<ApoioCardHome> {
                         CopyApoio.cardCta,
                         style: GoogleFonts.instrumentSans(
                           fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: context.colorAccentText,
                         ),
                       ),
