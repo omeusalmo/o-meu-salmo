@@ -40,8 +40,12 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // No dia especial a Home espera o salmo especial: sem piscar o normal.
-    final especial = ref.watch(salmoEspecialProvider);
-    final asyncSalmo = especial.isLoading
+    final esp = ref.watch(diaEspecialProvider);
+    final especial = esp == null
+        ? const AsyncData<Salmo?>(null)
+        : ref.watch(salmoEspecialProvider);
+    // `!hasValue`: na virada do dia o hero atual fica até o novo chegar.
+    final asyncSalmo = especial.isLoading && !especial.hasValue
         ? const AsyncLoading<Salmo?>()
         : ref.watch(salmoDoDialProvider);
     final bg = context.colorBg;
@@ -72,7 +76,10 @@ class HomeScreen extends ConsumerWidget {
               ),
               error: (_, __) => _ErrorView(
                 key: const ValueKey('error'),
-                onRetry: () => ref.invalidate(salmoDoDialProvider),
+                onRetry: () {
+                  ref.invalidate(salmoDoDialProvider);
+                  ref.invalidate(salmoEspecialProvider);
+                },
               ),
               data: (salmo) => salmo == null
                   ? _EmptyView(
@@ -82,9 +89,7 @@ class HomeScreen extends ConsumerWidget {
                   : _HomeContent(
                       key: ValueKey('data-${salmo.numero}'),
                       salmo: salmo,
-                      dia: especial.valueOrNull == null
-                          ? null
-                          : ref.watch(diaEspecialProvider),
+                      dia: especial.valueOrNull == null ? null : esp,
                       salmoEspecial: especial.valueOrNull,
                     ),
             ),
@@ -162,7 +167,8 @@ class _HomeContent extends ConsumerWidget {
                   Positioned.fill(
                     // A luz da aurora passa por baixo da folha tonal.
                     bottom: aurora ? -kAuroraSobra : 0,
-                    child: DiaEspecialArte(visual: esp.visual),
+                    child: RepaintBoundary(
+                        child: DiaEspecialArte(visual: esp.visual)),
                   ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(

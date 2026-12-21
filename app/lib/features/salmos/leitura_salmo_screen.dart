@@ -442,7 +442,9 @@ class _Amanha extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(salmoDoDialProvider).value?.numero != numero) {
+    final doDia = ref.watch(salmoDoDialProvider).value?.numero == numero ||
+        ref.watch(diaEspecialProvider)?.salmo == numero;
+    if (!doDia) {
       return const SizedBox.shrink();
     }
     final amanha = ref.watch(salmoDeAmanhaProvider).value;

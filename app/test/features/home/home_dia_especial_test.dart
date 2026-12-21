@@ -1,7 +1,12 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:salmos_app/core/analytics/analytics_service.dart';
 import 'package:salmos_app/data/dia_especial.dart';
 import 'package:salmos_app/data/providers/salmos_providers.dart';
 import 'package:salmos_app/data/salmo_do_dia.dart';
@@ -9,6 +14,19 @@ import 'package:salmos_app/features/home/home_screen.dart';
 
 import '../../a11y/text_scale_harness.dart';
 import 'home_fixtures.dart';
+
+class _GA extends Fake implements FirebaseAnalytics {
+  final alvos = <Object?>[];
+
+  @override
+  Future<void> logEvent({
+    required String name,
+    Map<String, Object>? parameters,
+    AnalyticsCallOptions? callOptions,
+  }) async {
+    if (name == 'home_tap') alvos.add(parameters?.values.first);
+  }
+}
 
 class _DiaFalso extends DiaCivilNotifier {
   static int dia = 0;
@@ -72,4 +90,42 @@ void main() {
     expect(find.text('Noite de Natal,'), findsNothing);
     expect(find.text('Salmo 96:11'), findsNothing);
   });
+
+  for (final (d, alvo) in [
+    (DateTime(2026, 12, 24), 'natal'),
+    (DateTime(2026, 12, 31), 'ano_novo'),
+  ]) {
+    testWidgets('tap em "Ler o salmo" registra home_tap $alvo', (t) async {
+      final ga = _GA();
+      AnalyticsService.instance.analytics = ga;
+      addTearDown(() => AnalyticsService.instance.analytics = null);
+      _DiaFalso.dia = diaCivil(d);
+      t.view.devicePixelRatio = 1.0;
+      t.view.physicalSize = const Size(390, 1400);
+      addTearDown(t.view.reset);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+        GoRoute(path: '/:x/:y', builder: (_, __) => const SizedBox()),
+      ]);
+      await t.pumpWidget(ProviderScope(
+        overrides: [
+          ...overridesPadrao(),
+          salmoFixo(),
+          jornadaFalsa((ultimoDia: 0, dias: 0)),
+          diaCivilProvider.overrideWith(_DiaFalso.new),
+          diaEspecialProvider.overrideWith((ref) => diaEspecialDe(
+              DateTime.fromMillisecondsSinceEpoch(
+                  ref.watch(diaCivilProvider) * 86400000,
+                  isUtc: true))),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ));
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await t.tap(find.text('Ler o salmo'));
+      await t.pump();
+      expect(ga.alvos, [alvo]);
+    });
+  }
 }

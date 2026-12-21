@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -19,9 +20,13 @@ class DiaEspecialArte extends StatelessWidget {
   Widget build(BuildContext context) {
     final escuro = context.isDark;
     final gold = context.colorVerse;
-    // Fonte grande empurra o texto por cima da luz: o mock apaga para 30%.
-    final opacidade =
-        MediaQuery.textScalerOf(context).scale(10) >= 15 ? .3 : 1.0;
+    // Fonte grande empurra o texto por cima da luz: a estrela some e a aurora
+    // (no pé do hero, atrás da folha) cai para 30%.
+    final grande = MediaQuery.textScalerOf(context).scale(10) >= 15;
+    if (grande && visual == VisualEspecial.estrela) {
+      return const SizedBox.shrink();
+    }
+    final opacidade = grande ? .3 : 1.0;
     return ExcludeSemantics(
       child: IgnorePointer(
         child: ClipRect(
@@ -61,11 +66,6 @@ class _Estrela extends CustomPainter {
   final Color gold;
   _Estrela({required this.escuro, required this.gold});
 
-  // Comprimento dos 16 raios, de 22,5 em 22,5 graus a partir de leste.
-  static const _raios = [
-    420, 90, 190, 90, 150, 90, 100, 90, 420, 90, 190, 90, 420, 90, 190, 90 //
-  ];
-
   @override
   void paint(Canvas c, Size s) {
     final warm = escuro ? const Color(0xFFD6B264) : const Color(0xFFB8892F);
@@ -89,32 +89,19 @@ class _Estrela extends CustomPainter {
       1
     ]);
 
-    // Raios finos, apagados por uma máscara radial (some antes do texto).
-    final area = Offset.zero & s;
-    c.saveLayer(area, Paint());
+    // 16 raios finos que se apagam até 0 antes da coluna de texto: só o da
+    // esquerda é longo (até 35% da largura), os demais ficam curtos.
     final traco = Paint()..style = PaintingStyle.stroke;
+    final cor = warm.withValues(alpha: escuro ? .7 : .55);
     for (var i = 0; i < 16; i++) {
       final a = i * math.pi / 8;
+      final len = i == 8 ? s.width * .35 : (i.isEven ? 44.0 : 30.0);
+      final fim = o + Offset(math.cos(a), math.sin(a)) * len;
       traco
-        ..color = gold.withValues(alpha: escuro ? .7 : .55)
-        ..strokeWidth = i % 4 == 0 ? 1.2 : .9;
-      c.drawLine(o, o + Offset(math.cos(a), math.sin(a)) * _raios[i].toDouble(),
-          traco);
+        ..strokeWidth = i % 4 == 0 ? 1.2 : .9
+        ..shader = ui.Gradient.linear(o, fim, [cor, cor.withValues(alpha: 0)]);
+      c.drawLine(o, fim, traco);
     }
-    c.drawRect(
-      area,
-      Paint()
-        ..blendMode = BlendMode.dstIn
-        ..shader = const RadialGradient(
-          colors: [
-            Color(0xFFFFFFFF),
-            Color(0x8CFFFFFF),
-            Color(0x0DFFFFFF),
-          ],
-          stops: [0, .35, 1],
-        ).createShader(Rect.fromCircle(center: o, radius: 330)),
-    );
-    c.restore();
 
     // Estrela de quatro pontas.
     final p = Path()
@@ -124,7 +111,13 @@ class _Estrela extends CustomPainter {
       ..quadraticBezierTo(o.dx - 3, o.dy + 3, o.dx - 30, o.dy)
       ..quadraticBezierTo(o.dx - 3, o.dy - 3, o.dx, o.dy - 30)
       ..close();
-    c.drawPath(p, Paint()..color = gold.withValues(alpha: .95));
+    // Claro: o goldInk cheio pesa; o mock pede ouro com alpha.
+    c.drawPath(
+        p,
+        Paint()
+          ..color = escuro
+              ? gold.withValues(alpha: .95)
+              : warm.withValues(alpha: .85));
     c.drawCircle(
         o,
         2.4,
@@ -160,12 +153,12 @@ class _Aurora extends CustomPainter {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [h0, h1, h2, h2.withValues(alpha: 0)],
-          stops: const [0, .16, .42, .8],
+          stops: const [0, .12, .26, .42],
         ).createShader(Rect.fromLTWH(0, s.height - 520, s.width, 520)),
     );
 
     _elipse(c, Offset(s.width / 2, s.height), s.width * .7, 300,
-        [halo, halo.withValues(alpha: 0)], [0, .72]);
+        [halo, halo.withValues(alpha: 0)], [0, .5]);
 
     // Sol de 116dp, metade atrás da folha tonal.
     final centro = Offset(s.width / 2, s.height - 22);

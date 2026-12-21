@@ -34,6 +34,8 @@ void main() {
     final c = ProviderContainer(overrides: [
       salmosRepositoryProvider.overrideWithValue(SalmosFixture.repo),
       diaCivilProvider.overrideWith(_DiaFalso.new),
+      // Dia real não pode mudar o resultado (24, 25 e 31/12).
+      diaEspecialProvider.overrideWithValue(null),
     ]);
     addTearDown(c.dispose);
     c.listen(salmoDoDialProvider, (_, __) {});

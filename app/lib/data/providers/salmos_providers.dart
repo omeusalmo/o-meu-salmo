@@ -121,6 +121,8 @@ class UnlockedPsalmsNotifier extends AsyncNotifier<Set<int>> {
   @override
   Future<Set<int>> build() async {
     final salmoDeHoje = ref.watch(salmoDoDialProvider.future);
+    // No dia especial o salmo dele vale como Salmo do dia.
+    final especial = ref.watch(diaEspecialProvider)?.salmo;
     Salmo? hoje;
     try {
       hoje = await salmoDeHoje;
@@ -129,8 +131,12 @@ class UnlockedPsalmsNotifier extends AsyncNotifier<Set<int>> {
     }
     final prefs = await SharedPreferences.getInstance();
     final liberados = _liberadosEm(prefs);
-    if (hoje != null && liberados.add(hoje.numero)) {
-      await _gravarLiberados(prefs, liberados);
+    final novos = {
+      if (hoje != null) hoje.numero,
+      if (especial != null) especial
+    };
+    if (!liberados.containsAll(novos)) {
+      await _gravarLiberados(prefs, liberados..addAll(novos));
     }
     return liberados;
   }

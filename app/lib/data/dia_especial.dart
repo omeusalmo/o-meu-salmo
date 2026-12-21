@@ -28,6 +28,13 @@ class DiaEspecial {
 
   /// "Salmo 96:11".
   String get referencia => 'Salmo $salmo:${versiculo + 1}';
+
+  // `sobretitulo` é único por variante: evita recomputar a Home à toa.
+  @override
+  bool operator ==(Object other) =>
+      other is DiaEspecial && other.sobretitulo == sobretitulo;
+  @override
+  int get hashCode => sobretitulo.hashCode;
 }
 
 const _natal = (
