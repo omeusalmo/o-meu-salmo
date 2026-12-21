@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/salmo.dart';
+import '../dia_especial.dart';
 import '../salmo_do_dia.dart';
 import '../models/colecao.dart';
 import 'onboarding_provider.dart';
@@ -56,6 +57,18 @@ class DiaCivilNotifier extends Notifier<int> {
 final diaCivilProvider =
     NotifierProvider<DiaCivilNotifier, int>(DiaCivilNotifier.new);
 
+/// Dia especial de hoje (ou null), derivado do dia civil: vira com ele.
+/// `diaCivil` é dias desde a época em UTC, então voltar para data é UTC também.
+final diaEspecialProvider = Provider<DiaEspecial?>((ref) => diaEspecialDe(
+    DateTime.fromMillisecondsSinceEpoch(ref.watch(diaCivilProvider) * 86400000,
+        isUtc: true)));
+
+/// O salmo do dia especial, para a Home. Null fora dele.
+final salmoEspecialProvider = FutureProvider<Salmo?>((ref) async {
+  final e = ref.watch(diaEspecialProvider);
+  return e == null ? null : ref.watch(salmoDetalheProvider(e.salmo).future);
+});
+
 // Retorna o Salmo do dia único por usuário — sem repetição por ciclo completo.
 // Seed gerado uma vez no primeiro acesso; embaralhamento Fisher-Yates determinístico.
 final salmoDoDialProvider =
@@ -108,6 +121,8 @@ class UnlockedPsalmsNotifier extends AsyncNotifier<Set<int>> {
   @override
   Future<Set<int>> build() async {
     final salmoDeHoje = ref.watch(salmoDoDialProvider.future);
+    // No dia especial o salmo dele vale como Salmo do dia.
+    final especial = ref.watch(diaEspecialProvider)?.salmo;
     Salmo? hoje;
     try {
       hoje = await salmoDeHoje;
@@ -116,8 +131,12 @@ class UnlockedPsalmsNotifier extends AsyncNotifier<Set<int>> {
     }
     final prefs = await SharedPreferences.getInstance();
     final liberados = _liberadosEm(prefs);
-    if (hoje != null && liberados.add(hoje.numero)) {
-      await _gravarLiberados(prefs, liberados);
+    final novos = {
+      if (hoje != null) hoje.numero,
+      if (especial != null) especial
+    };
+    if (!liberados.containsAll(novos)) {
+      await _gravarLiberados(prefs, liberados..addAll(novos));
     }
     return liberados;
   }

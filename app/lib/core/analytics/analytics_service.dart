@@ -193,7 +193,8 @@ class AnalyticsService {
   Future<void> logCollectionOpened(String id) =>
       _log('collection_opened', {'collection_id': id});
 
-  /// Toque na Home. [target]: ler, reler, colecao, respirar ou apoiar.
+  /// Toque na Home. [target]: ler, reler, colecao, respirar, apoiar,
+  /// natal ou ano_novo (dias especiais).
   /// [collectionId] só com `colecao` (id agregado, nunca o título).
   Future<void> logHomeTap(String target, {String? collectionId}) =>
       _log('home_tap', {
