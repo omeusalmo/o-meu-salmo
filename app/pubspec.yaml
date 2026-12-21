@@ -1,7 +1,7 @@
 name: salmos_app
 description: "Salmos — Experiência moderna de leitura com áudio e curadoria por emoção."
 publish_to: 'none'
-version: 1.2.0+16
+version: 1.2.1+17
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

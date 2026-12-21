@@ -10,6 +10,7 @@ import '../../core/analytics/analytics_service.dart';
 import '../../core/apoio/apoio_service.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/dia_especial.dart';
 import '../../data/models/salmo.dart';
 import '../../data/providers/jornada_provider.dart';
 import '../../data/providers/onboarding_provider.dart';
@@ -20,6 +21,7 @@ import '../../shared/widgets/staggered_entrance.dart';
 import '../../shared/widgets/error_state_view.dart';
 import '../../shared/widgets/tema_chip.dart';
 import '../../shared/widgets/word_reveal_text.dart';
+import 'dia_especial_arte.dart';
 
 /// O card discreto de apoio deve aparecer nesta Home?
 ///
@@ -37,7 +39,11 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncSalmo = ref.watch(salmoDoDialProvider);
+    // No dia especial a Home espera o salmo especial: sem piscar o normal.
+    final especial = ref.watch(salmoEspecialProvider);
+    final asyncSalmo = especial.isLoading
+        ? const AsyncLoading<Salmo?>()
+        : ref.watch(salmoDoDialProvider);
     final bg = context.colorBg;
 
     return Scaffold(
@@ -74,7 +80,13 @@ class HomeScreen extends ConsumerWidget {
                       onRetry: () => ref.invalidate(salmoDoDialProvider),
                     )
                   : _HomeContent(
-                      key: ValueKey('data-${salmo.numero}'), salmo: salmo),
+                      key: ValueKey('data-${salmo.numero}'),
+                      salmo: salmo,
+                      dia: especial.valueOrNull == null
+                          ? null
+                          : ref.watch(diaEspecialProvider),
+                      salmoEspecial: especial.valueOrNull,
+                    ),
             ),
           ),
         ),
@@ -93,10 +105,23 @@ class HomeScreen extends ConsumerWidget {
 
 class _HomeContent extends ConsumerWidget {
   final Salmo salmo;
-  const _HomeContent({super.key, required this.salmo});
+
+  /// Dia especial de hoje e o seu salmo; ambos null num dia normal.
+  final DiaEspecial? dia;
+  final Salmo? salmoEspecial;
+  const _HomeContent({
+    super.key,
+    required this.salmo,
+    this.dia,
+    this.salmoEspecial,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final esp = dia;
+    // No dia especial o hero mostra o salmo especial; o pessoal segue intacto.
+    final mostrado = esp == null ? salmo : salmoEspecial!;
+    final aurora = esp?.visual == VisualEspecial.aurora;
     // Leu hoje? A leitura grava a Jornada (jornadaProvider), que atualiza a Home
     // sozinha ao voltar. A contagem só vira recompensa depois de ler.
     final j = ref.watch(jornadaProvider).valueOrNull;
@@ -113,60 +138,94 @@ class _HomeContent extends ConsumerWidget {
         SliverToBoxAdapter(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment.topCenter,
-                radius: 1.3,
-                colors: [glow, glow.withValues(alpha: 0)],
-                stops: const [0, .72],
-              ),
+              gradient: aurora
+                  // Manhã: o hero nasce do tom da folha e clareia.
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: context.isDark
+                          ? const [Color(0xFF0B1030), Color(0xFF080B1C)]
+                          : const [Color(0xFFE1E6FC), Color(0xFFF5F7FE)],
+                      stops: const [0, .55],
+                    )
+                  : RadialGradient(
+                      center: Alignment.topCenter,
+                      radius: 1.3,
+                      colors: [glow, glow.withValues(alpha: 0)],
+                      stops: const [0, .72],
+                    ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.sp5,
-                AppTheme.sp2,
-                AppTheme.sp5,
-                AppTheme.sp10,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const StaggeredEntrance(index: 0, child: _HomeHeader()),
-                  const SizedBox(height: AppTheme.sp4),
-                  StaggeredEntrance(
-                    index: 1,
-                    child: _PsalmHero(salmo: salmo, seguidos: seguidos),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (esp != null)
+                  Positioned.fill(
+                    // A luz da aurora passa por baixo da folha tonal.
+                    bottom: aurora ? -kAuroraSobra : 0,
+                    child: DiaEspecialArte(visual: esp.visual),
                   ),
-                  if (salmo.versiculos.isNotEmpty)
-                    StaggeredEntrance(
-                      index: 2,
-                      child: _AnchorVerse(texto: salmo.versiculos.first),
-                    ),
-                  StaggeredEntrance(
-                    index: 3,
-                    child: _PrimaryButton(
-                      label: leuHoje ? 'Reler o salmo' : 'Ler o salmo',
-                      outlined: leuHoje,
-                      onTap: () {
-                        AnalyticsService.instance
-                            .logHomeTap(leuHoje ? 'reler' : 'ler');
-                        context.push('/salmos/${salmo.numero}');
-                      },
-                    ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppTheme.sp5,
+                    AppTheme.sp2,
+                    AppTheme.sp5,
+                    // A luz da aurora vive abaixo do botão.
+                    aurora ? 112 : AppTheme.sp10,
                   ),
-                  if (salmo.reflexao?.isNotEmpty == true) ...[
-                    const SizedBox(height: AppTheme.sp3),
-                    Text(
-                      'A reflexão de hoje já está aberta.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.instrumentSans(
-                        fontSize: 13,
-                        height: _kAlturaUi,
-                        color: context.colorMuted,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const StaggeredEntrance(index: 0, child: _HomeHeader()),
+                      const SizedBox(height: AppTheme.sp4),
+                      StaggeredEntrance(
+                        index: 1,
+                        child: _PsalmHero(
+                            salmo: mostrado, seguidos: seguidos, dia: esp),
                       ),
-                    ),
-                  ],
-                ],
-              ),
+                      if (mostrado.versiculos.isNotEmpty)
+                        StaggeredEntrance(
+                          index: 2,
+                          child: _AnchorVerse(
+                            texto: mostrado.versiculos[esp != null &&
+                                    esp.versiculo < mostrado.versiculos.length
+                                ? esp.versiculo
+                                : 0],
+                            dia: esp,
+                          ),
+                        ),
+                      StaggeredEntrance(
+                        index: 3,
+                        child: _PrimaryButton(
+                          // Dia especial: sempre convite, nunca "Reler".
+                          label: leuHoje && esp == null
+                              ? 'Reler o salmo'
+                              : 'Ler o salmo',
+                          outlined: leuHoje && esp == null,
+                          onTap: () {
+                            AnalyticsService.instance.logHomeTap(
+                                esp?.alvo ?? (leuHoje ? 'reler' : 'ler'));
+                            context.push('/salmos/${mostrado.numero}');
+                          },
+                        ),
+                      ),
+                      // A reflexão aberta é a do salmo pessoal, que o hero não mostra.
+                      if (esp == null &&
+                          salmo.reflexao?.isNotEmpty == true) ...[
+                        const SizedBox(height: AppTheme.sp3),
+                        Text(
+                          'A reflexão de hoje já está aberta.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.instrumentSans(
+                            fontSize: 13,
+                            height: _kAlturaUi,
+                            color: context.colorMuted,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -345,11 +404,14 @@ class _PsalmHero extends StatelessWidget {
 
   /// Dias seguidos; só vem preenchido depois de ler hoje.
   final int seguidos;
-  const _PsalmHero({required this.salmo, required this.seguidos});
+  final DiaEspecial? dia;
+  const _PsalmHero({required this.salmo, required this.seguidos, this.dia});
 
   @override
   Widget build(BuildContext context) {
-    final temas = salmo.temas.take(2).map(temaLabel).join(' · ');
+    final esp = dia;
+    final temas =
+        esp != null ? '' : salmo.temas.take(2).map(temaLabel).join(' · ');
     final data = _formatDate(agoraHome());
 
     return Column(
@@ -379,13 +441,14 @@ class _PsalmHero extends StatelessWidget {
             style: GoogleFonts.instrumentSans(
               fontSize: 13,
               height: _kAlturaUi,
-              color: context.colorMuted,
+              // Dia especial: a data sobe um degrau de contraste (mock).
+              color: esp != null ? context.colorText : context.colorMuted,
             ),
           ),
         ),
-        const SizedBox(height: AppTheme.sp8),
+        SizedBox(height: esp != null ? AppTheme.sp6 : AppTheme.sp8),
         Text(
-          'Para hoje,',
+          esp?.sobretitulo ?? 'Para hoje,',
           style: GoogleFonts.playfairDisplay(
             fontSize: 22,
             fontStyle: FontStyle.italic,
@@ -432,6 +495,15 @@ class _PsalmHero extends StatelessWidget {
           ),
           const SizedBox(height: AppTheme.sp1),
         ],
+        if (esp != null)
+          Text(
+            esp.apoio,
+            style: GoogleFonts.instrumentSans(
+              fontSize: 14,
+              height: 1.5,
+              color: context.colorText,
+            ),
+          ),
         if (temas.isNotEmpty)
           Text(
             temas,
@@ -452,14 +524,20 @@ class _PsalmHero extends StatelessWidget {
 
 class _AnchorVerse extends StatelessWidget {
   final String texto;
-  const _AnchorVerse({required this.texto});
+  final DiaEspecial? dia;
+  const _AnchorVerse({required this.texto, this.dia});
 
   @override
   Widget build(BuildContext context) {
     final gold = context.colorVerse;
 
+    final esp = dia;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTheme.sp8),
+      padding: EdgeInsets.only(
+        // Colado na linha de apoio no dia especial.
+        top: esp != null ? AppTheme.sp6 : AppTheme.sp8,
+        bottom: AppTheme.sp8,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -476,6 +554,20 @@ class _AnchorVerse extends StatelessWidget {
               color: gold,
             ),
           ),
+          if (esp != null) ...[
+            const SizedBox(height: AppTheme.sp3),
+            Text(
+              esp.referencia,
+              style: GoogleFonts.instrumentSans(
+                fontSize: 13,
+                height: _kAlturaUi,
+                // Sobre a luz da aurora o muted perde contraste (mock).
+                color: esp.visual == VisualEspecial.aurora
+                    ? context.colorText
+                    : context.colorMuted,
+              ),
+            ),
+          ],
         ],
       ),
     );

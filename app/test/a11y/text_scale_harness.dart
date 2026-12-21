@@ -62,6 +62,8 @@ class SalmosFixture {
 List<Override> overridesPadrao() => [
       salmosRepositoryProvider.overrideWithValue(SalmosFixture.repo),
       audioPlayerProvider.overrideWith(FakeAudioNotifier.new),
+      // Dia real não pode mudar o que o teste renderiza (24, 25 e 31/12).
+      diaEspecialProvider.overrideWithValue(null),
     ];
 
 // ─────────────────────────────────────────────────────────────────────────────
