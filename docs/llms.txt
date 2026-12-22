@@ -8,14 +8,14 @@ O meu Salmo é um aplicativo Android gratuito que organiza os 150 Salmos da Bíb
 
 ## Coleções de Salmos
 
-- **Ansiedade** — Salmos para momentos de medo, preocupação e angústia (ex: Salmo 94)
-- **Sono** — Salmos para descanso, paz e noites difíceis (ex: Salmo 4)
-- **Gratidão** — Salmos de celebração e reconhecimento (ex: Salmo 100)
-- **Luto** — Salmos para momentos de perda e dor profunda (ex: Salmo 46)
-- **Esperança** — Salmos para renovar a fé em momentos de crise (ex: Salmo 62)
-- **Perdão** — Salmos de arrependimento, graça e recomeço (ex: Salmo 32)
-- **Louvor** — Salmos de alegria e adoração (ex: Salmo 150)
-- **Proteção** — Salmos de confiança e fortaleza (ex: Salmo 91)
+- **Ansiedade**: Salmos para momentos de medo, preocupação e angústia (ex: Salmo 94)
+- **Sono**: Salmos para descanso, paz e noites difíceis (ex: Salmo 4)
+- **Gratidão**: Salmos de celebração e reconhecimento (ex: Salmo 100)
+- **Luto**: Salmos para momentos de perda e dor profunda (ex: Salmo 46)
+- **Esperança**: Salmos para renovar a fé em momentos de crise (ex: Salmo 62)
+- **Perdão**: Salmos de arrependimento, graça e recomeço (ex: Salmo 32)
+- **Louvor**: Salmos de alegria e adoração (ex: Salmo 150)
+- **Proteção**: Salmos de confiança e fortaleza (ex: Salmo 91)
 
 ## Funcionalidades
 
@@ -42,5 +42,11 @@ O meu Salmo é um aplicativo Android gratuito que organiza os 150 Salmos da Bíb
 - [E-books de Salmos: Salmos para começar o dia (grátis, 5 manhãs) e Quaresma com os Salmos (40 dias, Quaresma de 2027)](https://omeusalmo.com.br/ebooks/)
 - [Quaresma 2027 com os Salmos: datas da Quaresma 2027 (10 de fevereiro a 28 de março), os 40 dias e seus salmos, e-book R$ 14,90](https://omeusalmo.com.br/quaresma/)
 - [Salmos para começar o dia: qual salmo ler de manhã (Salmos 5, 143, 90, 30 e 139) e e-book grátis de 5 manhãs](https://omeusalmo.com.br/comecar-o-dia/)
+- [Salmos para dormir em paz: qual salmo ler antes de deitar (Salmos 4, 91, 121 e 131), com respiração e áudio no app](https://omeusalmo.com.br/salmos-para-dormir/)
+- [Salmos para a ansiedade: o que ler quando o peito aperta (Salmos 23, 46, 131 e 62), com aviso de ajuda](https://omeusalmo.com.br/salmos-para-ansiedade/)
+- [Salmos de proteção: Salmos 91, 121 e 23 como confiança e cuidado, e como ler pela família](https://omeusalmo.com.br/salmos-de-protecao/)
+- [Salmos para o luto: o que ler quando você perdeu alguém (Salmos 23, 130 e 42), sem pressa](https://omeusalmo.com.br/salmos-para-o-luto/)
+- [Os 7 salmos penitenciais: Salmos 6, 32, 38, 51, 102, 130 e 143, o que são e como rezar na Quaresma](https://omeusalmo.com.br/salmos-penitenciais/)
+- [Salmos de gratidão: Salmos 100, 103 e 138 para agradecer pela vida, por um aniversário ou uma conquista](https://omeusalmo.com.br/salmos-de-gratidao/)
 - [Baixar na Google Play](https://play.google.com/store/apps/details?id=com.omeusalmo.salmos)
 - [Política de privacidade](https://omeusalmo.com.br/privacy_policy)
