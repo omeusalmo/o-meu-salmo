@@ -43,7 +43,7 @@
 | 41 | Oração em Tempo de Doença | 3 | O Senhor o sustentará no leito da enfermidade; tu lhe amaciarás a cama na sua doença. | cuidado na enfermidade |
 | 43 | Oração por Orientação Divina | 5 | Por que estás abatida, ó minha alma? e por que te perturbas dentro de mim? Espera em Deus, pois ainda o louvarei, a ele que é o meu socorro, e o meu Deus. | alma abatida, esperança |
 | 44 | Clamor de Desolação Nacional | 26 | Levanta-te em nosso auxílio, e resgata-nos por tua benignidade. | pedido de auxílio curto |
-| 45 | Cântico Real | 6 | O teu trono, ó Deus, subsiste pelos séculos dos séculos; cetro de eqüidade é o cetro do teu reino. | trono eterno, citado no NT |
+| 45 | Cântico Real | 6 | O teu trono, ó Deus, subsiste pelos séculos dos séculos; cetro de equidade é o cetro do teu reino. | trono eterno, citado no NT |
 | 47 | O Rei de Toda a Terra | 1 | Batei palmas, todos os povos; aclamai a Deus com voz de júbilo. | convite de louvor conhecido |
 | 48 | A Cidade de Deus | 14 | Porque este Deus é o nosso Deus para todo o sempre; ele será nosso guia até a morte. | Deus guia para sempre |
 | 49 | A Vaidade das Riquezas | 15 | Mas Deus remirá a minha alma do poder do Seol, pois me receberá. | Deus remirá minha alma |
@@ -142,7 +142,7 @@
 - Salmo 14: escolhido v7; alternativa v2. v7 é a esperança, v2 é mais citado mas sombrio. Texto alt: O Senhor olhou do céu para os filhos dos homens, para ver se havia algum que tivesse entendimento, que buscasse a Deus.
 - Salmo 22: escolhido v24; alternativa v1. v1 é o mais famoso, mas é lamento. Texto alt: Deus meu, Deus meu, por que me desamparaste? por que estás afastado de me auxiliar, e das palavras do meu bramido?
 - Salmo 1: escolhido v3; alternativa v1. v1 abre o Saltério, mais longo, termina em ponto e vírgula. Texto alt: Bem-aventurado o homem que não anda segundo o conselho dos ímpios, nem se detém no caminho dos pecadores, nem se assenta na roda dos escarnecedores;
-- Salmo 53: escolhido v6; alternativa v1. v1 é o mais lembrado (néscio), tom duro. Texto alt: Diz o néscio no seu coração: Não há Deus. Corromperam-se e cometeram abominável iniqüidade; não há quem faça o bem.
+- Salmo 53: escolhido v6; alternativa v1. v1 é o mais lembrado (néscio), tom duro. Texto alt: Diz o néscio no seu coração: Não há Deus. Corromperam-se e cometeram abominável iniquidade; não há quem faça o bem.
 - Salmo 83: escolhido v1; alternativa v18. mais citado, mas começa no meio da frase. Texto alt: para que saibam que só tu, cujo nome é o Senhor, és o Altíssimo sobre toda a terra.
 - Salmo 129: escolhido v4; alternativa v2. v2 'não prevaleceram' é conhecido, mas começa no meio. Texto alt: gravemente me angustiaram desde a minha mocidade, todavia não prevaleceram contra mim.
 - Salmo 147: escolhido v1; alternativa v3. v3 'sara os quebrantados' é o mais buscado, mas começa em minúscula. Texto alt: sara os quebrantados de coração, e cura-lhes as feridas;
