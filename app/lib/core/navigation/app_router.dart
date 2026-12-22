@@ -20,6 +20,7 @@ import '../../features/favoritos/favoritos_screen.dart';
 import '../../features/compositor/compositor_screen.dart';
 import '../../features/ajustes/ajustes_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/ebook/ebook_reader_screen.dart';
 import '../../features/respirar/respirar_screen.dart';
 import '../../shared/widgets/main_shell.dart';
 
@@ -172,6 +173,17 @@ final GoRouter appRouter = GoRouter(
       path: '/ajustes',
       name: 'ajustes',
       pageBuilder: (_, state) => _slideUp(state, const AjustesScreen()),
+    ),
+    GoRoute(
+      path: '/ebook/:id',
+      name: 'ebook',
+      pageBuilder: (_, state) => _slideUp(
+        state,
+        EbookReaderScreen(
+          id: state.pathParameters['id']!,
+          origem: state.uri.queryParameters['origem'] ?? 'link',
+        ),
+      ),
     ),
     GoRoute(
       path: '/respirar',

@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/analytics/analytics_service.dart';
+import '../../core/apoio/apoio_service.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/entitlements/entitlements.dart';
 import '../jornada.dart';
 import 'salmos_providers.dart';
 
@@ -10,10 +12,32 @@ class JornadaNotifier extends AsyncNotifier<Jornada> {
   @override
   Future<Jornada> build() async {
     final prefs = await SharedPreferences.getInstance();
-    return (
+    final Jornada j = (
       ultimoDia: prefs.getInt(AppConstants.prefJornadaUltimoDia),
       dias: prefs.getInt(AppConstants.prefJornadaDias) ?? 0,
     );
+    // Quem atualiza o app já com 7+ dias vivos ganha na primeira abertura.
+    await _talvezLiberarEbook(j, ref.read(diaCivilProvider), 'migracao');
+    return j;
+  }
+
+  /// Grava o e-book grátis no momento em que a sequência chega a 7. Gravado, e
+  /// não calculado depois: quem quebra a sequência no dia 8 não perde.
+  Future<void> _talvezLiberarEbook(Jornada j, int hoje, String origem) async {
+    if (!liberaEbook(j, hoje)) return;
+    final bool agora;
+    try {
+      agora =
+          await ref.read(entitlementsProvider.notifier).liberar(ebookGratisId);
+    } catch (_) {
+      // Disco falhou: a Jornada não pode cair junto. A migração tenta de novo
+      // na próxima abertura.
+      return;
+    }
+    if (!agora) return;
+    // Dia de agradecimento: nada de pedir apoio nem oferecer envio por cima.
+    ApoioService.instance.ebookRecemLiberado = true;
+    AnalyticsService.instance.logEbookUnlocked(ebookGratisId, j.dias, origem);
   }
 
   /// Chamado pela leitura. Conta só se [numero] é o Salmo do dia de hoje, o
@@ -33,6 +57,8 @@ class JornadaNotifier extends AsyncNotifier<Jornada> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(AppConstants.prefJornadaUltimoDia, novo.ultimoDia!);
     await prefs.setInt(AppConstants.prefJornadaDias, novo.dias);
+    // Entitlement antes do state: a Home nunca vê "7 de 7" sem o e-book.
+    await _talvezLiberarEbook(novo, dia, 'jornada');
     state = AsyncData(novo);
     AnalyticsService.instance.logJornadaDia(novo.dias);
     return true;

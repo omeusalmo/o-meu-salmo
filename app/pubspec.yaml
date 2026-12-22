@@ -109,6 +109,8 @@ flutter:
     - assets/salmos.json
     - assets/audios/
     - assets/images/
+    # E-books: markdown mínimo lido por features/ebook/ebook_parser.dart.
+    - assets/ebooks/
     # Fontes empacotadas: o app é offline e a tipografia faz parte da
     # identidade. Sem isto o google_fonts baixa Playfair/Cormorant/Instrument
     # Sans na primeira abertura, e quem instala sem rede vê a fonte do sistema.

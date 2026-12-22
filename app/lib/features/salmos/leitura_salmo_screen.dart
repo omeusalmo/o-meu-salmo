@@ -97,6 +97,7 @@ class _LeituraSalmoScreenState extends ConsumerState<LeituraSalmoScreen> {
   Future<void> _oferecerEnviar(String gatilho) async {
     if (_ofertaTentada || !mounted) return;
     _ofertaTentada = true;
+    if (ApoioService.instance.ebookRecemLiberado) return;
     if (!await podeOferecerEnviar() || !mounted) return;
     setState(() => _ofertaVisivel = true);
     await marcarOfertaEnviar();

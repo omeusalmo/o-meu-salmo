@@ -33,7 +33,10 @@ void main() {
 
     // harness liga disableAnimations: orbe sem ticker, escala fixa.
     final escala = find.descendant(
-        of: find.byType(InkWell).last, matching: find.byType(Transform));
+        of: find.ancestor(
+            of: find.text('Respirar um minuto'),
+            matching: find.byType(InkWell)),
+        matching: find.byType(Transform));
     final antes = tester.widget<Transform>(escala.first).transform;
     await tester.pump(const Duration(seconds: 2));
     expect(tester.widget<Transform>(escala.first).transform, antes);
