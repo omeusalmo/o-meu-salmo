@@ -1,0 +1,176 @@
+/* ══════════════════════════════════════════════════════════════
+   funil.css · camada das páginas do funil (isca, venda, intenção)
+   Carrega DEPOIS de salmo.css e só usa os tokens dela (DS v1.2).
+   Molde documentado em TEMPLATE.md (Fase 3, 2026-12-22).
+
+   Direção: "palco dividido". No desktop a capa do e-book fica parada
+   num campo de superfície à esquerda e a leitura rola à direita.
+   No celular a capa vira miniatura ao lado do título e o resto empilha.
+   Sem rótulo em caixa-alta, sem palavra destacada no título, sem cartão
+   repetido: hierarquia por tamanho, espaço e um degrau de tom.
+   ══════════════════════════════════════════════════════════════ */
+
+:root{--err:#F2B8B5;--ok:#A8D5B0;}
+[data-theme="light"]{--err:#B3261E;--ok:#2E6B3A;}
+
+/* botão chapado nas páginas do funil: sombra só no que flutua */
+.fu .btn,.fu .btn:hover,.fu .btn:active{box-shadow:none;}
+
+/* ── PALCO ──────────────────────────────────────────── */
+.fu{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;padding:0 20px;}
+.fu-col{display:contents;}
+.fu-col>*{grid-column:1/-1;}
+.fu-col>.fu-hero{grid-column:1;grid-row:1;}
+.fu-stage{grid-column:2;grid-row:1;align-self:start;margin:32px 0 0;}
+.fu-stage img{display:block;width:clamp(84px,24vw,150px);height:auto;border-radius:6px;}
+.fu-stage figcaption{display:none;}
+
+@media(min-width:1000px){
+  .fu{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:0;padding:0;}
+  .fu-col{display:block;grid-column:2;grid-row:1;padding:8px clamp(40px,5vw,88px) 0;max-width:48rem;}
+  .fu-stage{grid-column:1;grid-row:1;position:sticky;top:0;height:100svh;margin:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+    background:var(--surface);}
+  .fu-stage img{width:min(58%,340px);}
+  .fu-stage figcaption{display:block;max-width:30ch;text-align:center;
+    font-size:.9375rem;line-height:1.55;color:var(--text);}
+}
+@media (prefers-reduced-motion:no-preference){
+  .fu-stage img{animation:fu-rise .9s var(--ease) both;}
+  @keyframes fu-rise{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+}
+
+/* ── TOPO ───────────────────────────────────────────── */
+.fu-hero{padding:28px 0 0;}
+.fu-hero h1{font-family:var(--font-d);font-weight:400;color:var(--tx);
+  font-size:clamp(2.125rem,5.4vw,3.75rem);line-height:1.06;letter-spacing:-.02em;}
+.fu-sub{font-family:var(--font-v);font-style:italic;color:var(--scripture);
+  font-size:clamp(1.25rem,2.6vw,1.625rem);line-height:1.4;margin-top:14px;max-width:32ch;}
+.fu-lede{font-size:1.125rem;line-height:1.7;color:var(--tx);margin-top:20px;max-width:56ch;}
+
+/* ── SEÇÕES ─────────────────────────────────────────── */
+.fu-sec{margin-top:clamp(72px,10vw,128px);}
+.fu-sec h2{font-family:var(--font-d);font-weight:400;color:var(--tx);
+  font-size:clamp(1.625rem,3.4vw,2.375rem);line-height:1.18;letter-spacing:-.01em;}
+.fu-sec h3{font-family:var(--font-d);font-weight:400;color:var(--tx);font-size:1.375rem;line-height:1.3;margin-top:40px;}
+.sample h3,.two h3{margin-top:0;}
+:where(.fu-sec)>p,.fu-p{font-size:1.0625rem;line-height:1.75;color:var(--text);margin-top:16px;max-width:60ch;}
+[data-theme="light"] :where(.fu-sec)>p,[data-theme="light"] .fu-p{color:var(--tx);}
+.fu-link{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;
+  display:inline-flex;align-items:center;min-height:48px;}
+.fu-link:hover{text-decoration-thickness:2px;}
+.fu-note{font-size:.875rem;line-height:1.6;color:var(--muted);margin-top:14px;max-width:60ch;}
+.fu-note a{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;}
+
+/* ── FORMULÁRIO (isca) ──────────────────────────────── */
+.lead{margin-top:28px;padding:28px;border-radius:22px;background:var(--surface);}
+.lead .fld+.fld{margin-top:18px;}
+.lead label{display:block;font-size:.9375rem;font-weight:500;color:var(--tx);margin-bottom:8px;}
+.lead label small{font-weight:400;color:var(--muted);font-size:.875rem;}
+.lead input[type=email],.lead input[type=text]{
+  width:100%;min-height:52px;padding:12px 16px;border-radius:14px;
+  border:1px solid var(--border-int);background:var(--bg);color:var(--tx);
+  font:inherit;font-size:1.0625rem;}
+.lead input::placeholder{color:var(--muted);}
+.lead input[aria-invalid=true]{border-color:var(--err);}
+.lead .err{display:block;margin-top:6px;font-size:.875rem;color:var(--err);}
+.lead .err:empty{display:none;}
+.consent{display:flex;gap:12px;align-items:flex-start;margin-top:20px;cursor:pointer;
+  font-size:.875rem;line-height:1.6;color:var(--text);}
+.lead .consent{display:flex;font-weight:400;color:var(--text);margin-bottom:0;}
+.consent input{flex:0 0 auto;width:24px;height:24px;margin-top:1px;accent-color:var(--accent);}
+.consent a{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;}
+.lead .btn{width:100%;margin-top:22px;border:0;cursor:pointer;}
+.lead .btn[aria-busy=true]{opacity:.6;cursor:progress;}
+.lead-msg{margin-top:16px;font-size:.9375rem;line-height:1.6;color:var(--tx);}
+.lead-msg:empty{display:none;}
+.lead-msg a{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;}
+@media(max-width:640px){.lead{padding:22px 18px;margin-left:-4px;margin-right:-4px;}}
+
+/* ── PREÇO E CHAMADA (venda) ────────────────────────── */
+.offer{margin-top:28px;}
+.price{font-family:var(--font-d);color:var(--tx);font-size:clamp(2.25rem,5vw,3rem);line-height:1;
+  font-variant-numeric:tabular-nums;}
+.price-was{display:block;margin-top:10px;font-family:var(--font-u);font-size:.9375rem;line-height:1.55;color:var(--text);}
+.offer .btn{margin-top:22px;}
+.act{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:22px;}
+.act .btn{margin-top:0;}
+@media(max-width:640px){.offer .btn,.act .btn{width:100%;}}
+
+/* ── LISTA NUMERADA (manhãs, dias, passos) ──────────── */
+.seq{list-style:none;margin-top:28px;}
+.seq>li{display:grid;grid-template-columns:3.25rem minmax(0,1fr);column-gap:14px;padding:14px 0;}
+.seq .n{font-family:var(--font-d);font-size:2rem;line-height:1;color:var(--accent-txt);
+  font-variant-numeric:tabular-nums;}
+.seq .t{font-family:var(--font-d);font-size:1.25rem;line-height:1.35;color:var(--tx);}
+.seq .d{font-size:1rem;line-height:1.6;color:var(--text);margin-top:4px;}
+.seq .fu-link{min-height:44px;font-size:.9375rem;}
+/* versão compacta para listas longas (40 dias) */
+.seq-sm{margin-top:8px;}
+.seq-sm>li{grid-template-columns:2.5rem minmax(0,1fr) auto;padding:10px 0;align-items:baseline;}
+.seq-sm .n{font-size:1.125rem;}
+.seq-sm .t{font-size:1.0625rem;}
+.seq-sm .ps{font-size:.875rem;color:var(--muted);white-space:nowrap;}
+
+/* ── AMOSTRA ────────────────────────────────────────── */
+.sample{margin-top:28px;padding:32px;border-radius:22px;background:var(--surface);}
+.sample h3{margin-bottom:4px;}
+.sample .for{font-family:var(--font-v);font-style:italic;font-size:1.25rem;color:var(--text);}
+.verse{margin:22px 0 0;font-family:var(--font-v);font-style:italic;font-weight:400;
+  font-size:clamp(1.375rem,2.6vw,1.625rem);line-height:1.5;color:var(--scripture);}
+.verse p+p{margin-top:8px;}
+.verse cite{display:block;margin-top:12px;font-family:var(--font-u);font-style:normal;font-size:.875rem;color:var(--muted);}
+.sample h4{font-family:var(--font-u);font-size:1rem;font-weight:600;color:var(--tx);margin-top:26px;}
+.sample p,.sample li{font-size:1.0625rem;line-height:1.75;color:var(--text);margin-top:10px;max-width:60ch;}
+[data-theme="light"] .sample p,[data-theme="light"] .sample li{color:var(--tx);}
+.sample ol{padding-left:1.4em;}
+.sample .pray{font-family:var(--font-d);font-style:italic;color:var(--tx);}
+.sample .ask{font-family:var(--font-v);font-style:italic;font-size:1.375rem;line-height:1.5;color:var(--scripture);}
+@media(max-width:640px){.sample{padding:24px 18px;}}
+
+/* ── TABELA (salmo · quando · versículo) ────────────── */
+.tbl{width:100%;border-collapse:collapse;margin-top:24px;}
+.tbl caption{text-align:left;font-size:.875rem;color:var(--muted);padding-bottom:8px;}
+.tbl th{text-align:left;font-size:.875rem;font-weight:500;color:var(--muted);padding:0 12px 10px 0;}
+.tbl td{vertical-align:top;padding:14px 12px 14px 0;border-top:1px solid var(--border);font-size:1rem;line-height:1.6;color:var(--text);}
+.tbl td:first-child{white-space:nowrap;}
+.tbl td:first-child a{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;
+  display:inline-flex;min-height:44px;align-items:flex-start;font-weight:500;}
+.tbl q{display:block;margin-top:6px;font-family:var(--font-v);font-style:italic;font-size:1.1875rem;line-height:1.45;color:var(--scripture);quotes:none;}
+
+/* ── DATAS ──────────────────────────────────────────── */
+.dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:24px 20px;margin-top:28px;}
+.dates dt{font-size:.9375rem;color:var(--text);order:2;margin-top:6px;}
+.dates div{display:flex;flex-direction:column;}
+.dates dd{font-family:var(--font-d);font-size:clamp(1.75rem,3.4vw,2.25rem);line-height:1.1;color:var(--tx);order:1;}
+.today{margin-top:28px;padding:20px 22px;border-radius:14px;background:var(--surface);
+  font-size:1.0625rem;line-height:1.65;color:var(--tx);}
+.today b{font-weight:600;}
+
+/* ── PARA QUEM ──────────────────────────────────────── */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:28px 36px;margin-top:24px;}
+.two ul{list-style:none;margin-top:10px;}
+.two li{position:relative;padding:6px 0 6px 20px;font-size:1.0625rem;line-height:1.6;color:var(--text);}
+.two li::before{content:"";position:absolute;left:2px;top:.95em;width:7px;height:7px;border-radius:50%;background:var(--accent-txt);}
+.two .no li::before{background:transparent;border:1.5px solid var(--muted);}
+
+/* ── PERGUNTAS ──────────────────────────────────────── */
+.faq{margin-top:20px;}
+.faq details{border-top:1px solid var(--border);}
+.faq details:last-child{border-bottom:1px solid var(--border);}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;
+  min-height:56px;padding:12px 0;font-family:var(--font-d);font-size:1.1875rem;line-height:1.4;color:var(--tx);}
+.faq summary::-webkit-details-marker{display:none;}
+.faq summary::after{content:"+";flex:0 0 auto;font-family:var(--font-u);font-size:1.5rem;color:var(--accent-txt);
+  transition:transform var(--dur-f) var(--ease);}
+.faq details[open] summary::after{transform:rotate(45deg);}
+.faq details p{padding:0 0 20px;font-size:1.0625rem;line-height:1.75;color:var(--text);max-width:60ch;}
+
+/* ── FECHO ──────────────────────────────────────────── */
+.close{margin-top:clamp(72px,10vw,128px);padding:36px 32px;border-radius:22px;background:var(--surface);}
+.close h2{font-family:var(--font-d);font-weight:400;color:var(--tx);font-size:clamp(1.625rem,3.4vw,2.25rem);line-height:1.2;}
+.close>p{font-size:1.0625rem;line-height:1.7;color:var(--text);margin-top:12px;max-width:56ch;}
+@media(max-width:640px){.close{padding:28px 18px;}}
+
+/* páginas técnicas (obrigado/baixar): coluna única curta */
+.fu-short .fu-col{padding-bottom:24px;}

@@ -43,8 +43,8 @@
 .eb-sec{margin-top:56px;}
 .eb-card{display:flex;flex-wrap:wrap;gap:28px 36px;align-items:flex-start;padding:32px;border-radius:22px;background:var(--surface);border:.5px solid var(--border);}
 .eb-card+.eb-card{margin-top:24px;}
-.eb-cover{flex:0 0 auto;width:min(100%,200px);aspect-ratio:5/8;border-radius:8px;border:1px dashed var(--border-int);display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-family:var(--font-u);font-size:.8125rem;line-height:1.5;color:var(--muted);background:var(--bg);}
-.eb-cover img{width:100%;height:100%;object-fit:cover;border-radius:8px;}
+.eb-cover{flex:0 0 auto;width:min(100%,200px);}
+.eb-cover img{display:block;width:100%;height:auto;border-radius:6px;}
 .eb-body{flex:1 1 280px;min-width:0;}
 .eb-tag{display:inline-block;font-family:var(--font-u);font-size:.8125rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-txt);}
 .eb-body h2{font-family:var(--font-d);font-weight:400;font-size:clamp(1.5rem,5vw,2rem);line-height:1.25;color:var(--tx);margin-top:8px;}
@@ -111,24 +111,21 @@ gtag('config','G-FHW3F9M24T');
 
     <section class="eb-sec" aria-labelledby="eb-gratis">
       <article class="eb-card">
-        <!-- TODO: trocar o placeholder por <img src="/ebooks/manhas-capa.png" alt="Capa do e-book Salmos para começar o dia" width="200" height="320"> quando a capa.png existir (proporção 5:8) -->
-        <div class="eb-cover" role="img" aria-label="Espaço reservado para a capa de Salmos para começar o dia">Capa em breve</div>
+        <div class="eb-cover"><img src="/assets/capa-comecar-o-dia.webp" width="600" height="960" alt="Capa do e-book Salmos para começar o dia" loading="lazy"></div>
         <div class="eb-body">
           <span class="eb-tag">Grátis · 5 manhãs</span>
           <h2 id="eb-gratis">Salmos para <em>começar o dia</em></h2>
           <p class="eb-sub">5 manhãs de oração antes de abrir o celular.</p>
           <p>Cada manhã traz um trecho do salmo, uma reflexão curta e uma pergunta para levar com você. Leva poucos minutos. Se perder um dia, continue de onde parou.</p>
           <div class="eb-act">
-            <!-- TODO: subir o PDF final em docs/ebooks/salmos-para-comecar-o-dia.pdf (o link abaixo só funciona depois disso) -->
-            <a class="btn" href="/ebooks/salmos-para-comecar-o-dia.pdf" download data-ebook="manhas">Baixar grátis (PDF)</a>
+                <a class="btn" href="/ebooks/salmos-para-comecar-o-dia.pdf" download data-ebook="manhas">Baixar grátis (PDF)</a>
           </div>
           <p class="eb-note">Sem cadastro e sem e-mail.</p>
         </div>
       </article>
 
       <article class="eb-card" aria-labelledby="eb-quaresma">
-        <!-- TODO: trocar o placeholder por <img src="/ebooks/quaresma-capa.png" alt="Capa do e-book Quaresma com os Salmos" width="200" height="320"> quando a capa.png existir (proporção 5:8) -->
-        <div class="eb-cover" role="img" aria-label="Espaço reservado para a capa de Quaresma com os Salmos">Capa em breve</div>
+        <div class="eb-cover"><img src="/assets/capa-quaresma.webp" width="600" height="960" alt="Capa do e-book Quaresma com os Salmos" loading="lazy"></div>
         <div class="eb-body">
           <span class="eb-tag">Quaresma 2027 · 40 dias, da Quarta-feira de Cinzas à Páscoa</span>
           <h2 id="eb-quaresma">Quaresma com os <em>Salmos</em></h2>
@@ -152,7 +149,7 @@ gtag('config','G-FHW3F9M24T');
 
     <section class="eb-app" aria-labelledby="eb-app-t">
       <h2 id="eb-app-t">Mais leituras, dentro do aplicativo</h2>
-      <p>Os e-books <em>Salmos para atravessar o luto</em> e <em>Salmos para dormir em paz</em> ficam dentro do aplicativo. E quem completa 7 dias seguidos no app ganha de presente <em>7 dias de paz com os Salmos</em>.</p>
+      <p>Os e-books <em>Salmos para atravessar o luto</em> e <em>Salmos para dormir em paz</em> ficam dentro do aplicativo.</p>
       <div class="eb-act">
         <a class="btn" href="https://play.google.com/store/apps/details?id=com.omeusalmo.salmos&amp;referrer=utm_source%3Dsite%26utm_medium%3Dweb%26utm_campaign%3Debooks" target="_blank" rel="noopener" aria-label="Baixar O meu Salmo grátis no Google Play">Baixar grátis no Android</a>
       </div>
