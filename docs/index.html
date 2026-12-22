@@ -244,7 +244,7 @@ html{scroll-behavior:smooth;}
 body{
   background:var(--bg);color:var(--text);
   font-family:var(--font-u);font-weight:300;
-  line-height:1.55;overflow-x:hidden;
+  line-height:1.55;overflow-x:hidden;overflow-x:clip;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
 }
 body.locked{overflow:hidden;}
@@ -507,6 +507,7 @@ body.ready .hero-scroll{opacity:.8;}
 /* ══════════════════════════════════════════════════ */
 /* MARQUEE — faixa inclinada                           */
 /* ══════════════════════════════════════════════════ */
+html{overflow-x:clip}
 .mq-tilt{transform:rotate(-1.2deg);width:104vw;margin:42px -2vw;}
 .mq-wrap{overflow:hidden;border-top:.5px solid var(--border);border-bottom:.5px solid var(--border);background:var(--surface);}
 .mq-track{display:flex;width:max-content;animation:mq 30s linear infinite;}
