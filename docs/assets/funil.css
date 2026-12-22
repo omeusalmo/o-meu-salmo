@@ -175,3 +175,7 @@
 
 /* páginas técnicas (obrigado/baixar): coluna única curta */
 .fu-short .fu-col{padding-bottom:24px;}
+
+/* aviso discreto de cuidado (CVV), uma linha antes do footer */
+.fu-care{max-width:60ch;margin:56px 0 0;padding:0 0 8px;font-size:.875rem;line-height:1.6;color:var(--muted);}
+.fu-care a{color:inherit;text-decoration:underline;text-underline-offset:3px;padding:12px 0;}
