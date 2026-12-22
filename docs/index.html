@@ -388,7 +388,7 @@ nav{
 }
 nav .inner{display:flex;align-items:center;justify-content:space-between;}
 #theme-btn{
-  width:34px;height:34px;border-radius:50%;
+  width:48px;height:48px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
   border:.5px solid var(--border);color:var(--text);
   transition:border-color var(--dur-f),color var(--dur-f),background var(--dur-f);
@@ -551,7 +551,7 @@ body.ready .hero-scroll{opacity:.8;}
 /* DS v1.2: estado nunca é opacidade. Quatro canais simultâneos: preenchimento, borda,
    cor do rótulo e peso. Ver "Chip de seleção · estado sem opacidade" na seção 5 do DS. */
 .chips-row .chip{
-  font-size:15px;padding:12px 22px;font-weight:400;
+  font-size:15px;padding:12px 22px;min-height:48px;font-weight:400;
   background:transparent;border:.5px solid var(--border);color:var(--text);
   transition:transform var(--dur-f) var(--ease),background var(--dur-f),
              border-color var(--dur-f),color var(--dur-f);
@@ -856,8 +856,8 @@ body.ready .hero-scroll{opacity:.8;}
 /* ══════════════════════════════════════════════════ */
 footer{padding:40px 0;border-top:.5px solid var(--border);}
 .ft-inner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;}
-.ft-links{display:flex;gap:32px;}
-.ft-links a{font-family:var(--font-u);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);transition:color var(--dur-f);}
+.ft-links{display:flex;flex-wrap:wrap;gap:0 32px;}
+.ft-links a{display:inline-flex;align-items:center;min-height:48px;font-family:var(--font-u);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);transition:color var(--dur-f);}
 .ft-links a:hover{color:var(--text);}
 .ft-copy{font-family:var(--font-u);font-size:11px;color:var(--muted);}
 
@@ -1447,6 +1447,7 @@ gtag('config','G-FHW3F9M24T');
       <div class="ft-links">
         <a href="/salmos/">Salmos</a>
         <a href="/ebooks/">E-books</a>
+        <a href="#faq">Perguntas frequentes</a>
         <a href="https://instagram.com/omeusalmo" target="_blank" rel="noopener">Instagram</a>
         <a href="./privacy_policy">Privacidade</a>
         <a href="mailto:omeusalmo@gmail.com">Suporte</a>
