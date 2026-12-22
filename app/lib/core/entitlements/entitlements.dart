@@ -17,7 +17,7 @@ const ebookGratisId = 'ebook_01_gratis';
 const List<Ebook> catalogoEbooks = [
   (
     id: ebookGratisId,
-    titulo: 'Uma semana para respirar',
+    titulo: '7 dias de paz com os Salmos',
     asset: 'assets/ebooks/ebook_01_gratis.md',
     productId: null,
   ),

@@ -1,6 +1,6 @@
-# Uma semana para respirar
+# 7 dias de paz com os Salmos
 
-Sete leituras curtas para quem quer seguir em paz.
+Leituras curtas para quem anda com a cabeça cheia
 
 ---
 
@@ -137,7 +137,7 @@ O que você está tentando provar, e para quem?
 
 > Compassivo e misericordioso é o Senhor; tardio em irar-se e grande em benignidade.
 > Não repreenderá perpetuamente, nem para sempre conservará a sua ira.
-> Não nos trata segundo os nossos pecados, nem nos retribui segundo as nossas iniqüidades.
+> Não nos trata segundo os nossos pecados, nem nos retribui segundo as nossas iniquidades.
 > Pois quanto o céu está elevado acima da terra, assim é grande a sua benignidade para com os que o temem.
 > Quanto o oriente está longe do ocidente, tanto tem ele afastado de nós as nossas transgressões.
 >
@@ -172,7 +172,7 @@ Que erro antigo você ainda trata como se fosse de hoje?
 *Para quando você precisa confiar sem ter todas as respostas.*
 
 > O Senhor é o meu pastor; nada me faltará.
-> Deitar-me faz em pastos verdejantes; guia-me mansamente a águas tranqüilas.
+> Deitar-me faz em pastos verdejantes; guia-me mansamente a águas tranquilas.
 > Refrigera a minha alma; guia-me nas veredas da justiça por amor do seu nome.
 > Ainda que eu ande pelo vale da sombra da morte, não temerei mal algum, porque tu estás comigo; a tua vara e o teu cajado me consolam.
 >

@@ -5,7 +5,7 @@ class CopyEbook {
   CopyEbook._();
 
   static const eyebrow = 'E-book';
-  static const titulo = 'Uma semana para respirar';
+  static const titulo = '7 dias de paz com os Salmos';
 
   // Bloqueado / progresso
   static const bloqueadoCorpo =
