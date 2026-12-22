@@ -42,7 +42,7 @@
       msg.textContent = '';
       var bad = null;
       if (!email.value.trim()) { fieldErr(email, 'Escreva o seu e-mail para receber o PDF.'); bad = bad || email; }
-      else if (!email.checkValidity()) { fieldErr(email, 'Confira o e-mail: falta o @ ou o final, como .com ou .com.br.'); bad = bad || email; }
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) { fieldErr(email, 'Confira o e-mail: falta o @ ou o final, como .com ou .com.br.'); bad = bad || email; }
       else fieldErr(email, '');
       if (!consent.checked) { fieldErr(consent, 'Marque a caixa para a gente poder mandar o e-mail.'); bad = bad || consent; }
       else fieldErr(consent, '');
@@ -55,7 +55,8 @@
         return;
       }
 
-      btn.setAttribute('aria-busy', 'true'); btn.disabled = true;
+      var label = btn.textContent;
+      btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = 'Enviando…';
       /* ponytail: no-cors devolve resposta opaca, só detecta falha de rede.
          Fase 5: se o Brevo aceitar CORS, ler a resposta e tratar erro dele. */
       fetch(action, { method: 'POST', body: new FormData(form), mode: 'no-cors' })
@@ -67,7 +68,7 @@
           if (typeof gtag !== 'function') { clearTimeout(t); go(); }
         })
         .catch(function(){
-          btn.removeAttribute('aria-busy'); btn.disabled = false;
+          btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = label;
           msg.textContent = 'Não deu para enviar agora. Confira a sua internet e tente de novo; o que você escreveu continua aí.';
         });
     });

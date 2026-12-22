@@ -10,8 +10,9 @@
    repetido: hierarquia por tamanho, espaço e um degrau de tom.
    ══════════════════════════════════════════════════════════════ */
 
-:root{--err:#F2B8B5;--ok:#A8D5B0;}
-[data-theme="light"]{--err:#B3261E;--ok:#2E6B3A;}
+:root{--err:#F2B8B5;color-scheme:dark;}
+[data-theme="light"]{--err:#B3261E;color-scheme:light;}
+.fu a,.fu button,.fu summary,.fu label{touch-action:manipulation;}
 
 /* botão chapado nas páginas do funil: sombra só no que flutua */
 .fu .btn,.fu .btn:hover,.fu .btn:active{box-shadow:none;}
@@ -56,11 +57,12 @@
 .sample h3,.two h3{margin-top:0;}
 :where(.fu-sec)>p,.fu-p{font-size:1.0625rem;line-height:1.75;color:var(--text);margin-top:16px;max-width:60ch;}
 [data-theme="light"] :where(.fu-sec)>p,[data-theme="light"] .fu-p{color:var(--tx);}
-.fu-link{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;
-  display:inline-flex;align-items:center;min-height:48px;}
+.fu-link{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;padding:12px 0;}
+/* link sozinho na linha ganha a altura de toque inteira; dentro de frase, o padding faz o mesmo sem quebrar a entrelinha */
+.seq .fu-link,.fu-sec>.fu-link{display:inline-flex;align-items:center;min-height:48px;padding:0;}
 .fu-link:hover{text-decoration-thickness:2px;}
 .fu-note{font-size:.875rem;line-height:1.6;color:var(--muted);margin-top:14px;max-width:60ch;}
-.fu-note a{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;}
+.fu-note a,.consent a{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;padding:12px 0;}
 
 /* ── FORMULÁRIO (isca) ──────────────────────────────── */
 .lead{margin-top:28px;padding:28px;border-radius:22px;background:var(--surface);}
@@ -79,7 +81,6 @@
   font-size:.875rem;line-height:1.6;color:var(--text);}
 .lead .consent{display:flex;font-weight:400;color:var(--text);margin-bottom:0;}
 .consent input{flex:0 0 auto;width:24px;height:24px;margin-top:1px;accent-color:var(--accent);}
-.consent a{color:var(--accent-txt);text-decoration:underline;text-underline-offset:3px;}
 .lead .btn{width:100%;margin-top:22px;border:0;cursor:pointer;}
 .lead .btn[aria-busy=true]{opacity:.6;cursor:progress;}
 .lead-msg{margin-top:16px;font-size:.9375rem;line-height:1.6;color:var(--tx);}
@@ -156,15 +157,15 @@
 
 /* ── PERGUNTAS ──────────────────────────────────────── */
 .faq{margin-top:20px;}
-.faq details{border-top:1px solid var(--border);}
-.faq details:last-child{border-bottom:1px solid var(--border);}
+.faq details{background:var(--surface);border-radius:14px;padding:0 20px;}
+.faq details+details{margin-top:8px;}
 .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;
   min-height:56px;padding:12px 0;font-family:var(--font-d);font-size:1.1875rem;line-height:1.4;color:var(--tx);}
 .faq summary::-webkit-details-marker{display:none;}
 .faq summary::after{content:"+";flex:0 0 auto;font-family:var(--font-u);font-size:1.5rem;color:var(--accent-txt);
   transition:transform var(--dur-f) var(--ease);}
 .faq details[open] summary::after{transform:rotate(45deg);}
-.faq details p{padding:0 0 20px;font-size:1.0625rem;line-height:1.75;color:var(--text);max-width:60ch;}
+.faq details p{padding:0 0 18px;font-size:1.0625rem;line-height:1.75;color:var(--text);max-width:60ch;}
 
 /* ── FECHO ──────────────────────────────────────────── */
 .close{margin-top:clamp(72px,10vw,128px);padding:36px 32px;border-radius:22px;background:var(--surface);}
