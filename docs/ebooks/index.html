@@ -38,8 +38,7 @@
 </script>
 <style>
 .eb-hero{padding:36px 0 8px;}
-.eb-hero h1{font-family:var(--font-d);font-weight:400;font-size:clamp(1.9rem,6vw,2.75rem);line-height:1.2;color:var(--tx);margin-top:12px;}
-.eb-hero h1 em{font-style:italic;color:var(--accent-txt);}
+.eb-hero h1{font-family:var(--font-d);font-weight:400;font-size:clamp(2.125rem,5.4vw,3.75rem);line-height:1.06;letter-spacing:-.02em;color:var(--tx);}
 .eb-hero p{font-size:1.125rem;line-height:1.75;color:var(--text);max-width:56ch;margin-top:16px;}
 .eb-sec{margin-top:56px;}
 .eb-card{display:flex;flex-wrap:wrap;gap:28px 36px;align-items:flex-start;padding:32px;border-radius:22px;background:var(--surface);border:.5px solid var(--border);}
@@ -47,10 +46,11 @@
 .eb-cover{flex:0 0 auto;width:min(100%,200px);}
 .eb-cover img{display:block;width:100%;height:auto;border-radius:6px;}
 .eb-body{flex:1 1 280px;min-width:0;}
-.eb-tag{display:inline-block;font-family:var(--font-u);font-size:.8125rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-txt);}
+.eb-tag{display:inline-block;font-family:var(--font-u);font-size:.9375rem;font-weight:500;color:var(--accent-txt);}
+main .btn,main .btn:hover,main .btn:active{box-shadow:none;}
+.eb-hero h1,.eb-body h2{text-wrap:balance;}.eb-body p,.eb-hero p{text-wrap:pretty;}
 .eb-body h2{font-family:var(--font-d);font-weight:400;font-size:clamp(1.5rem,5vw,2rem);line-height:1.25;color:var(--tx);margin-top:8px;}
-.eb-body h2 em{font-style:italic;color:var(--accent-txt);}
-.eb-sub{font-family:var(--font-v);font-style:italic;font-size:1.375rem;line-height:1.5;color:var(--scripture);margin-top:10px;}
+.eb-body .eb-sub{font-family:var(--font-v);font-style:italic;font-size:1.375rem;line-height:1.5;color:var(--scripture);margin-top:10px;}
 .eb-body p{font-size:1.0625rem;line-height:1.75;color:var(--text);margin-top:14px;max-width:58ch;}
 .eb-list{list-style:none;margin:18px 0 0;padding:0;}
 .eb-list li{position:relative;padding:6px 0 6px 22px;font-size:1.0625rem;line-height:1.6;color:var(--text);}
@@ -64,6 +64,7 @@
 .eb-app h2{font-family:var(--font-d);font-weight:400;font-size:clamp(1.375rem,4.5vw,1.75rem);line-height:1.3;color:var(--tx);}
 .eb-app p{font-size:1.0625rem;line-height:1.75;color:var(--text);margin-top:14px;max-width:62ch;}
 @media(max-width:640px){.eb-card,.eb-app{padding:24px 20px;}.eb-cover{width:min(100%,160px);}.eb-act .btn,.eb-act .btn-ghost{width:100%;}}
+@media(max-width:18.75em){.eb-card,.eb-app{padding:18px 14px;}.eb-body{overflow-wrap:anywhere;}}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-FHW3F9M24T"></script>
 <script>
@@ -105,21 +106,20 @@ gtag('config','G-FHW3F9M24T');
   <div class="wrap">
 
     <header class="eb-hero">
-      <span class="eye">E-books</span>
-      <h1>Leituras curtas, <em>no seu ritmo.</em></h1>
+      <h1>Leituras curtas, no seu ritmo</h1>
       <p>Um salmo por dia, uma reflexão breve, um minuto de respiração e uma oração de poucas linhas. Para ler no celular ou imprimir.</p>
     </header>
 
     <section class="eb-sec" aria-labelledby="eb-gratis">
       <article class="eb-card">
-        <div class="eb-cover"><img src="/assets/capa-comecar-o-dia.webp" width="600" height="960" alt="Capa do e-book Salmos para começar o dia" loading="lazy"></div>
+        <div class="eb-cover"><img src="/assets/capa-comecar-o-dia.webp" width="600" height="960" alt="Capa do e-book Salmos para começar o dia"></div>
         <div class="eb-body">
-          <span class="eb-tag">Grátis · 5 manhãs</span>
-          <h2 id="eb-gratis">Salmos para <em>começar o dia</em></h2>
+          <span class="eb-tag">Grátis</span>
+          <h2 id="eb-gratis">Salmos para começar o dia</h2>
           <p class="eb-sub">5 manhãs de oração antes de abrir o celular.</p>
           <p>Cada manhã traz um trecho do salmo, uma reflexão curta e uma pergunta para levar com você. Leva poucos minutos. Se perder um dia, continue de onde parou.</p>
           <div class="eb-act">
-                <a class="btn" href="/comecar-o-dia/?utm_source=site&amp;utm_medium=ebooks&amp;utm_campaign=vitrine">Receber grátis por e-mail</a>
+            <a class="btn" href="/comecar-o-dia/?utm_source=site&amp;utm_medium=ebooks&amp;utm_campaign=vitrine">Receber grátis por e-mail</a>
           </div>
           <p class="eb-note">Você deixa o e-mail e recebe o PDF.</p>
         </div>
@@ -128,10 +128,10 @@ gtag('config','G-FHW3F9M24T');
       <article class="eb-card" aria-labelledby="eb-quaresma">
         <div class="eb-cover"><img src="/assets/capa-quaresma.webp" width="600" height="960" alt="Capa do e-book Quaresma com os Salmos" loading="lazy"></div>
         <div class="eb-body">
-          <span class="eb-tag">Quaresma 2027 · 40 dias, da Quarta-feira de Cinzas à Páscoa</span>
-          <h2 id="eb-quaresma">Quaresma com os <em>Salmos</em></h2>
+          <span class="eb-tag">Quaresma 2027</span>
+          <h2 id="eb-quaresma">Quaresma com os Salmos</h2>
           <p class="eb-sub">40 dias de oração, da Quarta-feira de Cinzas à Páscoa.</p>
-          <p>A Quaresma costuma chegar no meio da correria. Este e-book cabe nela. Cada dia tem um trecho do salmo, uma reflexão breve, uma prática simples e uma oração de poucas linhas. De manhã ou à noite, em poucos minutos. Se perder um dia, retome do ponto onde parou. Ninguém cobra nada.</p>
+          <p>A Quaresma costuma chegar no meio da correria. Este e-book cabe nela. Cada dia tem um trecho do salmo, uma reflexão breve, uma prática simples e uma oração de poucas linhas. De manhã ou à noite, em poucos minutos. Se perder um dia, retome do ponto onde parou. Ninguém está conferindo.</p>
           <ul class="eb-list">
             <li>Um salmo por dia, a partir da Quarta-feira de Cinzas, 10 de fevereiro de 2027</li>
             <li>Reflexão, respiração, oração breve e uma pergunta para o dia</li>
@@ -140,7 +140,7 @@ gtag('config','G-FHW3F9M24T');
           </ul>
           <div class="eb-price">R$ 14,90<small>Preço de lançamento. Depois, R$ 19,90.</small></div>
           <div class="eb-act">
-            <a class="btn" href="/quaresma/">Quero os quarenta dias</a>
+            <a class="btn" href="/quaresma/">Ver os 40 dias</a>
           </div>
           <p class="eb-note">Pagamento pela Kiwify. O PDF chega por e-mail.</p>
         </div>
@@ -151,11 +151,11 @@ gtag('config','G-FHW3F9M24T');
       <h2 id="eb-app-t">Mais leituras, dentro do aplicativo</h2>
       <p>Os e-books <em>Salmos para atravessar o luto</em> e <em>Salmos para dormir em paz</em> ficam dentro do aplicativo.</p>
       <div class="eb-act">
-        <a class="btn" href="https://play.google.com/store/apps/details?id=com.omeusalmo.salmos&amp;referrer=utm_source%3Dsite%26utm_medium%3Dweb%26utm_campaign%3Debooks" target="_blank" rel="noopener" aria-label="Baixar O meu Salmo grátis no Google Play">Baixar grátis no Android</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=com.omeusalmo.salmos&amp;referrer=utm_source%3Dsite%26utm_medium%3Dweb%26utm_campaign%3Debooks" rel="noopener" data-ev="app_install_click">Baixar grátis no Android</a>
       </div>
     </section>
 
-    <p class="eb-note" style="margin-top:32px;">Texto bíblico na tradução de João Ferreira de Almeida, o mesmo do aplicativo. Dúvidas: <a href="mailto:omeusalmo@gmail.com">omeusalmo@gmail.com</a></p>
+    <p class="eb-note" style="margin-top:32px;">Texto bíblico: tradução de João Ferreira de Almeida. Dúvidas: <a href="mailto:omeusalmo@gmail.com">omeusalmo@gmail.com</a></p>
 
   </div>
 </main>
@@ -181,5 +181,6 @@ gtag('config','G-FHW3F9M24T');
 </footer>
 
 <script src="/assets/salmo.js"></script>
+<script src="/assets/funil.js"></script>
 </body>
 </html>
