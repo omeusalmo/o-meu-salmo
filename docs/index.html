@@ -828,10 +828,6 @@ html{overflow-x:clip}
 /* ══════════════════════════════════════════════════ */
 /* FAQ                                                 */
 /* ══════════════════════════════════════════════════ */
-#ebooks{padding:90px 0;text-align:center;}
-#ebooks .eb-hl{font-family:var(--font-d);font-size:clamp(28px,3.4vw,44px);font-weight:400;letter-spacing:-.018em;line-height:1.15;color:var(--tx);margin-top:12px;}
-#ebooks .eb-hl em{font-style:italic;color:var(--accent-txt);}
-#ebooks p{font-family:var(--font-u);font-size:1.0625rem;line-height:1.75;color:var(--text);max-width:52ch;margin:18px auto 28px;}
 #faq{padding:100px 0 110px;}
 .faq-hd{max-width:620px;margin:0 auto 46px;text-align:center;}
 .faq-hd .eye{display:flex;justify-content:center;}
@@ -949,6 +945,19 @@ footer{padding:40px 0;border-top:.5px solid var(--border);}
 :focus-visible{outline:2px solid var(--accent-txt);outline-offset:2px;}
 a:focus-visible,button:focus-visible{border-radius:8px;}
 .chip:focus-visible,.btn:focus-visible{border-radius:999px;}
+
+/* ── SLOT SAZONAL (e-book) ───────────────────────── */
+#slot{padding:8px 0 40px;}
+.slot{display:grid;grid-template-columns:104px minmax(0,1fr);gap:18px;align-items:center;background:var(--surface);border:.5px solid var(--border);border-radius:16px;padding:16px;}
+.slot[hidden]{display:none;}
+.slot img{display:block;width:100%;height:auto;border-radius:6px;}
+.slot-t{font-family:var(--font-d);font-size:clamp(1.25rem,2.4vw,1.75rem);font-weight:400;letter-spacing:-.012em;line-height:1.2;color:var(--tx);text-wrap:balance;}
+.slot-p{font-family:var(--font-u);font-size:.9375rem;line-height:1.6;color:var(--text);margin-top:6px;max-width:52ch;}
+.slot-f{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;}
+.slot-b{font-family:var(--font-u);font-size:.875rem;font-weight:500;color:var(--accent-txt);}
+.slot-a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--accent-txt);color:var(--accent-txt);font-family:var(--font-u);font-size:12px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;transition:background var(--dur-f);}
+.slot-a:hover{background:var(--chip-sel-bg);}
+@media(min-width:720px){.slot{grid-template-columns:140px minmax(0,1fr);gap:32px;padding:24px 32px;}.slot-p{font-size:1rem;}}
 </style>
 <noscript><style>.rv,.hero-rv,.hero-hl .w,.hero-scroll,.pc-verse .vw{opacity:1!important;transform:none!important;filter:none!important;}#intro{display:none;}</style></noscript>
 <!-- Google Analytics 4 — G-FHW3F9M24T -->
@@ -1067,6 +1076,28 @@ gtag('config','G-FHW3F9M24T');
     <div class="mq-track" id="mq"></div>
   </div>
 </div>
+
+<!-- ══ SLOT SAZONAL: e-book (Quaresma 15/01 a 28/03, senão grátis) ══ -->
+<section id="slot" aria-label="E-book">
+  <div class="wrap">
+    <article class="slot" data-v="quaresma" hidden>
+      <img src="/assets/capa-quaresma.webp" width="600" height="960" alt="Capa do e-book Quaresma com os Salmos" decoding="async">
+      <div>
+        <h2 class="slot-t">Quaresma com os Salmos</h2>
+        <p class="slot-p">40 dias de oração com os salmos, a partir de 10/02.</p>
+        <div class="slot-f"><a class="slot-a" href="/quaresma/">Ver o e-book</a><span class="slot-b">R$ 14,90</span></div>
+      </div>
+    </article>
+    <article class="slot" data-v="gratis">
+      <img src="/assets/capa-comecar-o-dia.webp" width="600" height="960" alt="Capa do e-book Salmos para começar o dia" decoding="async">
+      <div>
+        <h2 class="slot-t">Salmos para começar o dia</h2>
+        <p class="slot-p">Um salmo, uma reflexão e uma oração para a manhã.</p>
+        <div class="slot-f"><a class="slot-a" href="/comecar-o-dia/">Receber grátis</a><span class="slot-b">Grátis</span></div>
+      </div>
+    </article>
+  </div>
+</section>
 
 <!-- ══ VERSO — Salmo 23 no scroll ═════════════════════ -->
 <section id="verso" aria-label="Salmo 23">
@@ -1313,18 +1344,6 @@ gtag('config','G-FHW3F9M24T');
     </div>
     <div class="rv d5" style="text-align:center;margin-top:52px;">
       <a href="https://play.google.com/store/apps/details?id=com.omeusalmo.salmos&amp;referrer=utm_source%3Dsite%26utm_medium%3Dweb%26utm_campaign%3Dhome" class="btn mag" style="font-size:13px;padding:14px 32px;" aria-label="Baixar O meu Salmo grátis no Google Play" target="_blank" rel="noopener">Baixar grátis no Android</a>
-    </div>
-  </div>
-</section>
-
-<!-- ══ E-BOOKS ═════════════════════════════════════════ -->
-<section id="ebooks" aria-labelledby="eb-hl">
-  <div class="wrap">
-    <div class="rv">
-      <div class="eye">E-books</div>
-      <h2 class="eb-hl" id="eb-hl">Para ler com calma,<br><em>um dia de cada vez.</em></h2>
-      <p>Leituras curtas com um salmo, uma reflexão e uma oração. Tem um e-book grátis, <em>Salmos para começar o dia</em>, e, para a Quaresma de 2027, <em>Quaresma com os Salmos</em>, com 40 dias de oração.</p>
-      <a href="/ebooks/" class="btn mag" style="font-size:13px;padding:14px 32px;">Ver os e-books</a>
     </div>
   </div>
 </section>
@@ -1936,6 +1955,17 @@ document.querySelectorAll('.mag').forEach(el=>{
     el.addEventListener('click',function(){
       if(typeof gtag!=='function')return;
       gtag('event','chip_click',{collection:el.dataset.emo});
+    });
+  });
+})();
+
+/* ── SLOT SAZONAL ────────────────────────────────── */
+(function(){
+  var d=new Date(),q=d>=new Date(2027,0,15)&&d<new Date(2027,2,29),v=q?'quaresma':'gratis';
+  document.querySelectorAll('#slot .slot').forEach(function(el){
+    el.hidden=el.dataset.v!==v;
+    el.querySelector('a').addEventListener('click',function(){
+      if(typeof gtag==='function')gtag('event','home_slot_click',{variant:el.dataset.v});
     });
   });
 })();
