@@ -89,11 +89,10 @@ gtag('config','G-FHW3F9M24T');
     </header>
 
     <p class="fu-lede">Cinco manhãs de oração, curtas, para ler antes de abrir o celular. Cada uma leva de 5 a 10 minutos. O PDF é grátis e vai para o seu e-mail.</p>
-
-    <!-- TODO Fase 5: Brevo. Trocar action pelo endereço do formulário do Brevo
-         e conferir os nomes dos campos (EMAIL, FIRSTNAME, OPT_IN). Enquanto o
-         action for #BREVO_FORM_ACTION, o funil.js avisa que nada foi enviado. -->
-    <form class="lead" id="receber" action="#BREVO_FORM_ACTION" method="post" novalidate data-lead="comecar-o-dia-topo">
+    <!-- Formulário do Brevo "Começar o dia (site)": lista 3, double opt-in (modelo CD-00). -->
+    <form class="lead" id="receber" action="https://0ea18b09.sibforms.com/serve/MUIFALK_-FAcczAnagni4NjXa-FXh41ITsi2mh2fqB2_jE0datKsqHwIPC4qjhl6zUDGAcrUTC4F8dlbC6uHeCLwtoPBAZMk3cVNypsEPB3L9dkz8i_mH9xBGaCeK6D50hlrsS_4KYqCO3cdQxHI9yS6PQnvgmIxQKldRlzi8heuhKhkW2mXd5sXB8UzYjujdc8AIpvq7G8KssKIKA==" method="post" novalidate data-lead="comecar-o-dia-topo">
+      <input type="text" name="email_address_check" value="" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="hidden" name="locale" value="pt">
       <div class="fld">
         <label for="email-1">Seu e-mail</label>
         <input id="email-1" name="EMAIL" type="email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off" required aria-describedby="email-1-err" placeholder="nome@exemplo.com.br">
