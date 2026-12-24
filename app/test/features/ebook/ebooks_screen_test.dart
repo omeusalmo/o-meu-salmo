@@ -47,7 +47,7 @@ void main() {
   testWidgets('Luto aberto sem preço; pago só se a loja devolve, com o preço dela',
       (t) async {
     await abrir(t, so06);
-    expect(find.text('Salmos para o luto'), findsOneWidget);
+    expect(find.text('Salmos para atravessar o luto'), findsOneWidget);
     expect(find.text(CopyEbook.abertoParaTodos), findsOneWidget);
     // Preço vem da loja, nunca fixo no código.
     expect(find.text(CopyEbook.precoCta('R\$ 6,90 (loja)')), findsOneWidget);
@@ -62,7 +62,7 @@ void main() {
   testWidgets('loja fora do ar: nenhum pago, grátis e luto seguem', (t) async {
     await abrir(t, const []);
     expect(find.textContaining('Liberar por'), findsNothing);
-    expect(find.text('Salmos para o luto'), findsOneWidget);
+    expect(find.text('Salmos para atravessar o luto'), findsOneWidget);
   });
 
   group('seções da biblioteca', () {
@@ -86,8 +86,8 @@ void main() {
       expect(find.text(CopyEbook.secaoLiberar), findsOneWidget);
       expect(find.text(CopyEbook.secaoLoja), findsOneWidget);
       expect(acima(find.text(CopyEbook.secaoSua),
-          find.text('Salmos para o luto')), isTrue);
-      expect(acima(find.text('Salmos para o luto'),
+          find.text('Salmos para atravessar o luto')), isTrue);
+      expect(acima(find.text('Salmos para atravessar o luto'),
           find.text(CopyEbook.secaoLiberar)), isTrue);
       expect(acima(find.text(CopyEbook.secaoLiberar),
           find.text(CopyEbook.secaoLoja)), isTrue);

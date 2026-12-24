@@ -62,7 +62,7 @@ const List<Ebook> catalogoEbooks = [
   ),
   (
     id: ebookLutoId,
-    titulo: 'Salmos para o luto',
+    titulo: 'Salmos para atravessar o luto',
     subtitulo: '14 dias para quem perdeu alguém querido.',
     asset: 'assets/ebooks/ebook_04_luto.md',
     capa: 'assets/images/ebooks/ebook_04.jpg',

@@ -249,8 +249,10 @@ class _ItemEbookState extends ConsumerState<_ItemEbook> {
       if (progresso != null) progresso,
     ].join('. ');
 
+    // Com ação, a linha de 48dp já centraliza o texto: sem padding extra embaixo.
     final conteudo = Padding(
-      padding: const EdgeInsets.all(AppTheme.sp4),
+      padding: EdgeInsets.fromLTRB(AppTheme.sp4, AppTheme.sp4, AppTheme.sp4,
+          acao != null ? 0 : AppTheme.sp4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
