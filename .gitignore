@@ -31,3 +31,12 @@ __pycache__/
 # Os releases ficam fora deste repo, em ~/Dropbox/Claude/gestao-de-apps/.
 *.aab
 *.apk
+
+# Pesquisa de e-books: PDFs baixados (direitos de terceiros)
+ebooks/pesquisa/fontes/
+# E-books pagos: repo é PÚBLICO, conteúdo pago nunca entra no git
+ebooks/ebook-03-*/
+ebooks/ebook-04-*/
+ebooks/ebook-05-*/
+ebooks/ebook-06-*/
+ebooks/**/*.pdf
