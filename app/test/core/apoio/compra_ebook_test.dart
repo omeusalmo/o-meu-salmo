@@ -69,7 +69,7 @@ void main() {
       ),
     ]);
     await pumpEventQueue();
-    expect(liberados, [('ebook_05_noites', 'compra')]);
+    expect(liberados, [('ebook_05_noites', 'restauracao')]);
     expect(consumo.tokens, isEmpty);
   });
 
@@ -140,7 +140,7 @@ void main() {
           reconhecida: true),
     ]);
     await pumpEventQueue();
-    expect(liberados, [('ebook_06_protecao', 'compra')]);
+    expect(liberados, [('ebook_06_protecao', 'restauracao')]);
     expect(consumo.tokens, isEmpty);
   });
 

@@ -214,7 +214,7 @@ class ApoioBilling {
   Future<void> Function(String produtoId)? aoApoiarSemSheet;
 
   /// Um e-book foi pago (compra nova, restaurada ou via apoio). `origem`:
-  /// `compra` ou `apoio`. Ligado em `main.dart`.
+  /// `compra`, `apoio` ou `restauracao`. Ligado em `main.dart`.
   Future<void> Function(String ebookId, String origem)? aoLiberarEbook;
 
   /// Resolvido tarde, de propósito. `InAppPurchase.instance` estoura quando não
@@ -314,6 +314,15 @@ class ApoioBilling {
     }
     iniciar();
 
+    // Segunda compra com uma em curso: sobrescrever o Completer deixaria a
+    // primeira pendurada. Nada foi lançado ao Play, então nada foi cobrado.
+    if (_emCurso != null) {
+      return const ResultadoCompra(
+        ResultadoApoio.erroNadaCobrado,
+        codigo: 'em_curso',
+      );
+    }
+
     final espera = Completer<ResultadoCompra>();
     _emCurso = espera;
     _idEmCurso = produto.id;
@@ -382,7 +391,8 @@ class ApoioBilling {
 
     if (_compraPaga(c)) {
       await _entregar(c);
-      await _liberarEbooks(c.productID);
+      await _liberarEbooks(c.productID,
+          restaurada: c.status == PurchaseStatus.restored);
       if (_emCurso != null && c.productID == _idEmCurso) {
         _concluir(const ResultadoCompra(ResultadoApoio.concluido));
       } else if (kProdutosApoio.contains(c.productID)) {
@@ -421,15 +431,16 @@ class ApoioBilling {
 
   /// Compra paga de e-book libera o próprio; apoio de R$ 9,99+ libera 05 e 06.
   /// Roda também para `restored` (drenagem do launch). Nunca derruba o fluxo.
-  Future<void> _liberarEbooks(String produtoId) async {
+  Future<void> _liberarEbooks(String produtoId,
+      {bool restaurada = false}) async {
     final aoLiberar = aoLiberarEbook;
     if (aoLiberar == null) return;
     try {
       if (kProdutosEbook.contains(produtoId)) {
-        await aoLiberar(produtoId, 'compra');
+        await aoLiberar(produtoId, restaurada ? 'restauracao' : 'compra');
       } else if (kApoiosQueLiberamEbook.contains(produtoId)) {
         for (final id in kEbooksDoApoio) {
-          await aoLiberar(id, 'apoio');
+          await aoLiberar(id, restaurada ? 'restauracao' : 'apoio');
         }
       }
     } catch (e) {

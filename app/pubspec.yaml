@@ -109,6 +109,8 @@ flutter:
     - assets/salmos.json
     - assets/audios/
     - assets/images/
+    # Subpastas não entram sozinhas: sem esta linha as capas somem do bundle.
+    - assets/images/ebooks/
     # E-books: markdown mínimo lido por features/ebook/ebook_parser.dart.
     - assets/ebooks/
     # Fontes empacotadas: o app é offline e a tipografia faz parte da

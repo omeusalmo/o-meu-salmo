@@ -58,8 +58,9 @@ class CopyEbook {
 
   // Restaurar
   static const restaurar = 'Restaurar compras';
-  static const restaurarSub = 'Traz de volta os e-books que você já comprou.';
-  static const restaurado = 'Pronto. Suas compras estão de volta.';
+  static const restaurarSub = 'Traz de volta os e-books comprados nesta conta da Play. Os que vieram '
+      'pelo apoio ficam só neste aparelho.';
+  static const restaurado = 'Pronto. O que foi comprado nesta conta da Play já está liberado.';
   static const restauradoFalha =
       'Não foi possível consultar a Play Store agora.';
 

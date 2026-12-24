@@ -22,7 +22,7 @@ final compraEbookProvider =
 /// E-books pagos que a loja devolveu. Produto inativo no Console não volta:
 /// é o toggle, o app só mostra o que a loja vende. Loja fora do ar = lista
 /// vazia = nenhum pago aparece.
-final ebooksLojaProvider = FutureProvider<List<ProdutoApoio>>((ref) async {
+final ebooksLojaProvider = FutureProvider.autoDispose<List<ProdutoApoio>>((ref) async {
   final compra = ref.read(compraEbookProvider)();
   try {
     return await compra.produtosEbook();

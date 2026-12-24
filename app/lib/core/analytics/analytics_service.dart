@@ -166,7 +166,7 @@ class AnalyticsService {
       _log('ebook_progress_view',
           {'ebook_id': id, 'state': estado, 'streak_days': dias});
 
-  /// E-book liberado. `source`: jornada | migracao (no futuro, compra).
+  /// E-book liberado. `source`: jornada | migracao | compra | apoio | restauracao.
   Future<void> logEbookUnlocked(String id, int dias, String origem) =>
       _log('ebook_unlocked',
           {'ebook_id': id, 'streak_days': dias, 'source': origem});

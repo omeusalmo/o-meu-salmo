@@ -142,6 +142,21 @@ void main() {
   });
 
   // ── Bug 2 ──────────────────────────────────────────────────────────────────
+  test('segunda comprar() com uma em curso não sobrescreve a primeira',
+      () async {
+    final produto = await ligado();
+    final primeira = servico.comprar(produto);
+    await pumpEventQueue();
+    final segunda = await servico.comprar(produto);
+    expect(segunda.resultado, ResultadoApoio.erroNadaCobrado);
+    expect(segunda.codigo, 'em_curso');
+    loja.emitir([
+      compraSintetica(PurchaseStatus.canceled,
+          codigoBilling: BillingResponse.userCanceled),
+    ]);
+    expect((await semPendurar(primeira)).resultado, ResultadoApoio.cancelado);
+  });
+
   test('buyConsumable false não afirma que nada foi cobrado', () async {
     // platform:179 devolve `responseCode == ok`, e platform:183-188 delega sem
     // acrescentar nada. O `false` cobre ITEM_ALREADY_OWNED — em que a pessoa já
