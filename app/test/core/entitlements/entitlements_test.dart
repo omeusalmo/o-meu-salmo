@@ -7,6 +7,7 @@ import 'package:salmos_app/core/analytics/analytics_service.dart';
 import 'package:salmos_app/core/apoio/apoio_service.dart';
 import 'package:salmos_app/core/apoio/elegibilidade.dart';
 import 'package:salmos_app/core/constants/app_constants.dart';
+import 'package:salmos_app/core/apoio/compra_service.dart';
 import 'package:salmos_app/core/entitlements/entitlements.dart';
 import 'package:salmos_app/data/providers/ebook_provider.dart';
 import 'package:salmos_app/data/providers/jornada_provider.dart';
@@ -84,12 +85,14 @@ void main() {
       final hoje = (await c.read(salmoDoDialProvider.future))!.numero;
       await c.read(jornadaProvider.notifier).registrarLeitura(hoje);
 
-      expect(
-          await c.read(entitlementsProvider.future), contains(ebookGratisId));
+      // 7 dias liberam o 02, e só o 02: o 01 pede 14.
+      final lib = await c.read(entitlementsProvider.future);
+      expect(lib, contains(ebookManhasId));
+      expect(lib, isNot(contains(ebookGratisId)));
       expect(ApoioService.instance.ebookRecemLiberado, isTrue);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList(AppConstants.prefEntitlements),
-          contains(ebookGratisId));
+          contains(ebookManhasId));
     });
 
     test('sequência quebrada não libera, mesmo com dias cru alto', () async {
@@ -105,14 +108,56 @@ void main() {
       expect(ApoioService.instance.ebookRecemLiberado, isFalse);
     });
 
-    test('migração: 7+ vivos libera na primeira abertura', () async {
+    test('migração: 7+ vivos libera o 02 na primeira abertura', () async {
       final c = await noDia(dia, {
         AppConstants.prefJornadaUltimoDia: diaCivil(dia) - 1,
         AppConstants.prefJornadaDias: 12,
       });
       await c.read(jornadaProvider.future);
-      expect(
-          await c.read(entitlementsProvider.future), contains(ebookGratisId));
+      final lib = await c.read(entitlementsProvider.future);
+      expect(lib, contains(ebookManhasId));
+      expect(lib, isNot(contains(ebookGratisId)));
+    });
+
+    test('migração: 14+ vivos libera os dois', () async {
+      final c = await noDia(dia, {
+        AppConstants.prefJornadaUltimoDia: diaCivil(dia) - 1,
+        AppConstants.prefJornadaDias: 15,
+      });
+      await c.read(jornadaProvider.future);
+      expect(await c.read(entitlementsProvider.future),
+          containsAll([ebookManhasId, ebookGratisId]));
+    });
+
+    test('quebrar a sequência depois não tira o 02', () async {
+      final c = await noDia(dia, {
+        AppConstants.prefJornadaUltimoDia: diaCivil(dia) - 1,
+        AppConstants.prefJornadaDias: 7,
+        AppConstants.prefEntitlements: [ebookManhasId],
+      });
+      await c.read(jornadaProvider.future);
+      expect(await c.read(entitlementsProvider.future),
+          contains(ebookManhasId));
+    });
+
+    test('Luto abre sem entitlement, instalação limpa', () async {
+      final c = await noDia(dia, {});
+      expect(await c.read(entitlementsProvider.future), isEmpty);
+      expect(ebookAberto(ebookPorId(ebookLutoId)!), isTrue);
+      expect(ApoioService.instance.ebookRecemLiberado, isFalse);
+    });
+
+    test('apoiador antigo ganha 05 e 06, uma vez só', () async {
+      final c = await noDia(dia, {AppConstants.prefApoiou: true});
+      expect(await c.read(entitlementsProvider.future),
+          containsAll(kEbooksDoApoio));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(AppConstants.prefEntitlementsMigracaoApoio), isTrue);
+    });
+
+    test('quem nunca apoiou não ganha nada pago', () async {
+      final c = await noDia(dia, {});
+      expect(await c.read(entitlementsProvider.future), isEmpty);
     });
 
     test('migração: 7+ stale não libera', () async {

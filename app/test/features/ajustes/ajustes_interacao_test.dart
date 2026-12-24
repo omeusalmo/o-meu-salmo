@@ -277,6 +277,12 @@ class _LojaLenta implements CompraApoio {
   Future<List<ProdutoApoio>> produtos() => _espera.future;
 
   @override
+  Future<List<ProdutoApoio>> produtosEbook() async => const [];
+
+  @override
+  Future<bool> restaurar() async => false;
+
+  @override
   Future<ResultadoCompra> comprar(ProdutoApoio produto) async =>
       const ResultadoCompra(ResultadoApoio.cancelado);
 

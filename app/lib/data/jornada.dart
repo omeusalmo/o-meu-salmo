@@ -28,8 +28,6 @@ int sequenciaEfetiva(Jornada j, int hoje) {
   return ultimo != null && ultimo >= hoje - 1 ? j.dias : 0;
 }
 
-/// Dias seguidos que liberam o e-book grátis.
-const diasParaEbook = 7;
-
-bool liberaEbook(Jornada j, int hoje) =>
-    sequenciaEfetiva(j, hoje) >= diasParaEbook;
+/// A sequência vigente em [hoje] libera um e-book que pede [dias] seguidos?
+bool liberaEbook(Jornada j, int hoje, int dias) =>
+    sequenciaEfetiva(j, hoje) >= dias;

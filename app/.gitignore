@@ -63,3 +63,9 @@ google-credentials.json
 
 # Saída de golden test que falhou (gerada, não versionar)
 test/**/failures/
+
+# E-books pagos: repo público, conteúdo fora do git. Copiado no build por
+# tools/copiar_ebooks_pagos.sh (mesmo esquema dos áudios).
+assets/ebooks/ebook_03_*.md
+assets/ebooks/ebook_05_*.md
+assets/ebooks/ebook_06_*.md

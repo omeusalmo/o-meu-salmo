@@ -322,6 +322,7 @@ void main() {
       'PRIVACIDADE',
       'SOBRE',
       'SUGESTÕES',
+      'E-BOOKS',
       'APOIE O APP',
     };
 

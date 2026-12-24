@@ -56,9 +56,9 @@ String tituloDa(List<Bloco> pagina) => pagina
     .firstWhere((b) => b.tipo == TipoBloco.h2, orElse: () => pagina.first)
     .texto;
 
-/// Número do dia ("## Dia 3 · ..."), ou null se a página não é um dia.
+/// Número do dia ("## Dia 3", "## Manhã 2", "## Noite 5"), ou null se a página não é um dia.
 int? diaDa(List<Bloco> pagina) {
-  final m = RegExp(r'^Dia (\d+)').firstMatch(tituloDa(pagina));
+  final m = RegExp(r'^(?:Dia|Manhã|Noite) (\d+)').firstMatch(tituloDa(pagina));
   return m == null ? null : int.parse(m.group(1)!);
 }
 

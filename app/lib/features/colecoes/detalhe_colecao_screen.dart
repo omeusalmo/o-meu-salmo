@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/constants/copy_ebook.dart';
+import '../../core/entitlements/entitlements.dart';
 
 import '../../core/analytics/analytics_service.dart';
 import '../../core/extensions/build_context_extensions.dart';
@@ -103,6 +105,30 @@ class DetalheColecaoScreen extends ConsumerWidget {
                       height: 1.5,
                     ),
                   ),
+                  if (colecao.id == 'luto') ...[
+                    const SizedBox(height: AppTheme.sp2),
+                    // Discreto: texto de link, sem card, sem apoio, sem preço.
+                    Semantics(
+                      link: true,
+                      child: InkWell(
+                        onTap: () => context.push('/ebook/$ebookLutoId?origem=colecao'),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              CopyEbook.lutoColecao,
+                              style: GoogleFonts.instrumentSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: context.colorAccentText,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppTheme.sp6),
                   // Lista de PsalmCards
                   ...List.generate(salmosDaColecao.length, (i) {

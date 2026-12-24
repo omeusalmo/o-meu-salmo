@@ -333,16 +333,27 @@ class _EbookCardSlot extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final j = ref.watch(jornadaProvider).valueOrNull;
     final liberados = ref.watch(entitlementsProvider).valueOrNull;
-    final prog = ref.watch(ebookProgressoProvider(ebookGratisId)).valueOrNull;
-    if (j == null || liberados == null || prog == null) {
+    // Progresso de toda a escada: quem escolhe o alvo precisa dos dois.
+    final progs = {
+      for (final e in escadaEbooks)
+        e.id: ref.watch(ebookProgressoProvider(e.id)).valueOrNull
+    };
+    if (j == null || liberados == null || progs.values.contains(null)) {
       return const SizedBox.shrink();
     }
     final hoje = ref.watch(diaCivilProvider);
     final seq = sequenciaEfetiva(j, hoje);
+    final ebook = alvoDaEscada(
+      liberados: liberados,
+      lido: (e) => progs[e.id]!.diasLidos.length >= e.totalDias,
+      aberto: (e) => progs[e.id]!.aberto,
+    );
+    final prog = progs[ebook.id]!;
     final estado = estadoEbook(
       sequencia: seq,
-      liberado: liberados.contains(ebookGratisId),
+      liberado: liberados.contains(ebook.id),
       progresso: prog,
+      totalDias: ebook.totalDias,
     );
 
     return Padding(
@@ -351,11 +362,13 @@ class _EbookCardSlot extends ConsumerWidget {
         estado: estado,
         sequencia: seq,
         leuHoje: j.ultimoDia == hoje,
-        proximoDia: proximoDia(prog.diasLidos),
+        ebook: ebook,
+        proximoDia: proximoDia(prog.diasLidos, totalDias: ebook.totalDias),
+        onVerTodos: () => context.push('/ebooks'),
         celebrar: ApoioService.instance.ebookRecemLiberado,
-        onVisto: () => registrarVisaoEbook(ebookGratisId, estado, seq, hoje),
+        onVisto: () => registrarVisaoEbook(ebook.id, estado, seq, hoje),
         onAbrir: (origem) =>
-            context.push('/ebook/$ebookGratisId?origem=$origem'),
+            context.push('/ebook/${ebook.id}?origem=$origem'),
       ),
     );
   }

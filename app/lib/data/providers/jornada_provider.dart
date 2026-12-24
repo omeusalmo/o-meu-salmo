@@ -16,28 +16,29 @@ class JornadaNotifier extends AsyncNotifier<Jornada> {
       ultimoDia: prefs.getInt(AppConstants.prefJornadaUltimoDia),
       dias: prefs.getInt(AppConstants.prefJornadaDias) ?? 0,
     );
-    // Quem atualiza o app já com 7+ dias vivos ganha na primeira abertura.
+    // Quem atualiza o app já com 7+ (02) ou 14+ (01) dias vivos ganha na abertura.
     await _talvezLiberarEbook(j, ref.read(diaCivilProvider), 'migracao');
     return j;
   }
 
-  /// Grava o e-book grátis no momento em que a sequência chega a 7. Gravado, e
-  /// não calculado depois: quem quebra a sequência no dia 8 não perde.
+  /// Grava cada e-book da escada (02 aos 7 dias, 01 aos 14) quando a sequência
+  /// chega lá. Gravado, e não calculado depois: quebrar a sequência não tira.
   Future<void> _talvezLiberarEbook(Jornada j, int hoje, String origem) async {
-    if (!liberaEbook(j, hoje)) return;
-    final bool agora;
-    try {
-      agora =
-          await ref.read(entitlementsProvider.notifier).liberar(ebookGratisId);
-    } catch (_) {
-      // Disco falhou: a Jornada não pode cair junto. A migração tenta de novo
-      // na próxima abertura.
-      return;
+    for (final e in escadaEbooks) {
+      if (!liberaEbook(j, hoje, e.diasParaLiberar!)) continue;
+      final bool agora;
+      try {
+        agora = await ref.read(entitlementsProvider.notifier).liberar(e.id);
+      } catch (_) {
+        // Disco falhou: a Jornada não pode cair junto. A migração tenta de novo
+        // na próxima abertura.
+        return;
+      }
+      if (!agora) continue;
+      // Dia de agradecimento: nada de pedir apoio nem oferecer envio por cima.
+      ApoioService.instance.ebookRecemLiberado = true;
+      AnalyticsService.instance.logEbookUnlocked(e.id, j.dias, origem);
     }
-    if (!agora) return;
-    // Dia de agradecimento: nada de pedir apoio nem oferecer envio por cima.
-    ApoioService.instance.ebookRecemLiberado = true;
-    AnalyticsService.instance.logEbookUnlocked(ebookGratisId, j.dias, origem);
   }
 
   /// Chamado pela leitura. Conta só se [numero] é o Salmo do dia de hoje, o

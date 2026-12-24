@@ -171,6 +171,10 @@ class AnalyticsService {
       _log('ebook_unlocked',
           {'ebook_id': id, 'streak_days': dias, 'source': origem});
 
+  /// Toque em liberar um e-book pago (antes de abrir o Play).
+  Future<void> logEbookPurchaseStart(String id, double preco) =>
+      _log('ebook_purchase_start', {'ebook_id': id, 'price': preco});
+
   /// Leitor aberto. `source`: card_novo | card_continuar | card_reler | link.
   Future<void> logEbookOpened(String id, String origem,
           {required bool primeira}) =>

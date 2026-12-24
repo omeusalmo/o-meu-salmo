@@ -47,6 +47,19 @@ const List<String> kProdutosApoio = [
   'apoio_25',
 ];
 
+/// E-books pagos (não consumíveis: comprou, é da pessoa para sempre). O id do
+/// produto é o id do e-book no catálogo. Produto inativo no Console não volta de
+/// `queryProductDetails`: é o toggle, o app só mostra o que a loja devolve.
+const List<String> kProdutosEbook = [
+  'ebook_03_quaresma',
+  'ebook_05_noites',
+  'ebook_06_protecao',
+];
+
+/// Apoios que também liberam estes e-books neste aparelho.
+const Set<String> kApoiosQueLiberamEbook = {'apoio_10', 'apoio_25'};
+const List<String> kEbooksDoApoio = ['ebook_05_noites', 'ebook_06_protecao'];
+
 /// Pré-selecionado no sheet. Se não vier da loja, cai no do meio da lista.
 const String kProdutoApoioPadrao = 'apoio_10';
 
@@ -111,6 +124,12 @@ abstract class CompraApoio {
   Future<List<ProdutoApoio>> produtos();
 
   Future<ResultadoCompra> comprar(ProdutoApoio produto);
+
+  /// E-books pagos que a loja devolveu (vazio = nenhum à venda).
+  Future<List<ProdutoApoio>> produtosEbook() async => const [];
+
+  /// Pede ao Play as compras da conta; o que for pago libera pelo stream.
+  Future<bool> restaurar() async => false;
 
   void dispose();
 }
@@ -178,8 +197,9 @@ class ApoioBilling {
     InAppPurchase? loja,
     ConsumirCompra? consumir,
     this.aoApoiarSemSheet,
-  })  : _injetada = loja,
-        _consumir = consumir ?? _consumirNoPlay;
+    this.aoLiberarEbook,
+  }) : _injetada = loja,
+       _consumir = consumir ?? _consumirNoPlay;
 
   /// Trocável em teste (mesmo padrão de LojaApoio/ReviewService).
   static ApoioBilling instance = ApoioBilling();
@@ -192,6 +212,10 @@ class ApoioBilling {
   /// Ligado em `main.dart` para gravar o apoio de todo jeito — quem pagou não
   /// pode continuar recebendo pedido.
   Future<void> Function(String produtoId)? aoApoiarSemSheet;
+
+  /// Um e-book foi pago (compra nova, restaurada ou via apoio). `origem`:
+  /// `compra` ou `apoio`. Ligado em `main.dart`.
+  Future<void> Function(String ebookId, String origem)? aoLiberarEbook;
 
   /// Resolvido tarde, de propósito. `InAppPurchase.instance` estoura quando não
   /// há plugin registrado — é o que acontece sob `flutter test`.
@@ -217,10 +241,12 @@ class ApoioBilling {
         _aoChegarCompra,
         onError: (Object e) {
           debugPrint('[Apoio] purchaseStream falhou: $e');
-          _concluir(const ResultadoCompra(
-            ResultadoApoio.erroIndeterminado,
-            codigo: 'stream',
-          ));
+          _concluir(
+            const ResultadoCompra(
+              ResultadoApoio.erroIndeterminado,
+              codigo: 'stream',
+            ),
+          );
         },
       );
       _ligado = true;
@@ -234,21 +260,42 @@ class ApoioBilling {
     }
   }
 
-  Future<List<ProdutoApoio>> produtos() async {
+  Future<List<ProdutoApoio>> produtos() => _consultar(kProdutosApoio);
+
+  /// Só os e-books que a loja devolve (ativos no Console).
+  Future<List<ProdutoApoio>> produtosEbook() => _consultar(kProdutosEbook);
+
+  /// Restaura compras: o que for pago chega pelo stream e libera.
+  Future<bool> restaurar() async {
+    try {
+      if (!await _loja.isAvailable()) return false;
+      iniciar();
+      await _loja.restorePurchases();
+      return true;
+    } catch (e) {
+      debugPrint('[Apoio] restaurar falhou: $e');
+      return false;
+    }
+  }
+
+  Future<List<ProdutoApoio>> _consultar(List<String> ids) async {
     try {
       if (!await _loja.isAvailable()) return const [];
       iniciar();
-      final resposta = await _loja.queryProductDetails(kProdutosApoio.toSet());
+      final resposta = await _loja.queryProductDetails(ids.toSet());
       if (resposta.error != null) return const [];
-      final lista = resposta.productDetails
-          .map((p) => ProdutoApoio(
-                id: p.id,
-                precoFormatado: p.price,
-                precoBruto: p.rawPrice,
-                nativo: p,
-              ))
-          .toList()
-        ..sort((a, b) => a.precoBruto.compareTo(b.precoBruto));
+      final lista =
+          resposta.productDetails
+              .map(
+                (p) => ProdutoApoio(
+                  id: p.id,
+                  precoFormatado: p.price,
+                  precoBruto: p.rawPrice,
+                  nativo: p,
+                ),
+              )
+              .toList()
+            ..sort((a, b) => a.precoBruto.compareTo(b.precoBruto));
       return lista;
     } catch (e) {
       debugPrint('[Apoio] produtos falharam: $e');
@@ -275,10 +322,10 @@ class ApoioBilling {
       // Desligado: quem consome é sempre [_entregar], para compra nova e
       // restaurada (ver o cabeçalho, ponto 2). Ligado, o consumo rodava duas
       // vezes e a segunda voltava ITEM_NOT_OWNED.
-      final lancou = await _loja.buyConsumable(
-        purchaseParam: PurchaseParam(productDetails: detalhes),
-        autoConsume: false,
-      );
+      final param = PurchaseParam(productDetails: detalhes);
+      final lancou = kProdutosEbook.contains(produto.id)
+          ? await _loja.buyNonConsumable(purchaseParam: param)
+          : await _loja.buyConsumable(purchaseParam: param, autoConsume: false);
       if (!lancou) {
         // `buyNonConsumable` devolve `billingResultWrapper.responseCode == ok`
         // (platform:179) e `buyConsumable` só delega (platform:183-188). O
@@ -287,19 +334,23 @@ class ApoioBilling {
         // booleano não carrega o motivo, então não há como afirmar que nada foi
         // cobrado: copy neutra. A causa raiz, a compra que ficou owned, é
         // resolvida pela drenagem de `iniciar()`, que agora consome.
-        return _concluirCom(const ResultadoCompra(
-          ResultadoApoio.erroIndeterminado,
-          codigo: 'nao_lancou',
-        ));
+        return _concluirCom(
+          const ResultadoCompra(
+            ResultadoApoio.erroIndeterminado,
+            codigo: 'nao_lancou',
+          ),
+        );
       }
     } catch (e) {
       // Exceção do canal. Pode ter estourado depois de o Play abrir, então
       // também não dá para prometer que nada foi cobrado.
       debugPrint('[Apoio] buyConsumable estourou: $e');
-      return _concluirCom(const ResultadoCompra(
-        ResultadoApoio.erroIndeterminado,
-        codigo: 'excecao_lancamento',
-      ));
+      return _concluirCom(
+        const ResultadoCompra(
+          ResultadoApoio.erroIndeterminado,
+          codigo: 'excecao_lancamento',
+        ),
+      );
     }
 
     return espera.future;
@@ -331,6 +382,7 @@ class ApoioBilling {
 
     if (_compraPaga(c)) {
       await _entregar(c);
+      await _liberarEbooks(c.productID);
       if (_emCurso != null && c.productID == _idEmCurso) {
         _concluir(const ResultadoCompra(ResultadoApoio.concluido));
       } else if (kProdutosApoio.contains(c.productID)) {
@@ -349,17 +401,39 @@ class ApoioBilling {
         // Boleto não é aceito no Google Play Brasil e Pix confirma em segundos,
         // então isto é defensivo. Neutra: pendente pode virar cobrança a
         // qualquer momento — e agora o ouvinte do processo está lá para receber.
-        _concluir(const ResultadoCompra(
-          ResultadoApoio.erroIndeterminado,
-          codigo: 'pendente',
-        ));
+        _concluir(
+          const ResultadoCompra(
+            ResultadoApoio.erroIndeterminado,
+            codigo: 'pendente',
+          ),
+        );
       case PurchaseStatus.error:
       case PurchaseStatus.purchased:
       case PurchaseStatus.restored:
-        _concluir(ResultadoCompra(
-          ResultadoApoio.erroIndeterminado,
-          codigo: c.error?.code ?? 'erro',
-        ));
+        _concluir(
+          ResultadoCompra(
+            ResultadoApoio.erroIndeterminado,
+            codigo: c.error?.code ?? 'erro',
+          ),
+        );
+    }
+  }
+
+  /// Compra paga de e-book libera o próprio; apoio de R$ 9,99+ libera 05 e 06.
+  /// Roda também para `restored` (drenagem do launch). Nunca derruba o fluxo.
+  Future<void> _liberarEbooks(String produtoId) async {
+    final aoLiberar = aoLiberarEbook;
+    if (aoLiberar == null) return;
+    try {
+      if (kProdutosEbook.contains(produtoId)) {
+        await aoLiberar(produtoId, 'compra');
+      } else if (kApoiosQueLiberamEbook.contains(produtoId)) {
+        for (final id in kEbooksDoApoio) {
+          await aoLiberar(id, 'apoio');
+        }
+      }
+    } catch (e) {
+      debugPrint('[Apoio] liberar e-book falhou: $e');
     }
   }
 
@@ -378,7 +452,8 @@ class ApoioBilling {
         c.status == PurchaseStatus.restored;
   }
 
-  /// Reconhece e consome. Nesta ordem e sempre as duas.
+  /// Reconhece e, só se for apoio, consome. E-book é não consumível: nunca
+  /// passa por `_consumir`.
   Future<void> _entregar(PurchaseDetails c) async {
     // `pendingCompletePurchase` é `!isAcknowledged`
     // (google_play_purchase_details.dart:23), e platform:199-201 já devolve ok
@@ -482,19 +557,30 @@ class CompraApoioPlay implements CompraApoio {
     InAppPurchase? loja,
     ConsumirCompra? consumir,
     Future<void> Function(String produtoId)? aoApoiarSemSheet,
+    Future<void> Function(String ebookId, String origem)? aoLiberarEbook,
   }) : _billing =
-            (loja == null && consumir == null && aoApoiarSemSheet == null)
-                ? ApoioBilling.instance
-                : ApoioBilling(
-                    loja: loja,
-                    consumir: consumir,
-                    aoApoiarSemSheet: aoApoiarSemSheet,
-                  );
+           (loja == null &&
+               consumir == null &&
+               aoApoiarSemSheet == null &&
+               aoLiberarEbook == null)
+           ? ApoioBilling.instance
+           : ApoioBilling(
+               loja: loja,
+               consumir: consumir,
+               aoApoiarSemSheet: aoApoiarSemSheet,
+               aoLiberarEbook: aoLiberarEbook,
+             );
 
   final ApoioBilling _billing;
 
   @override
   Future<List<ProdutoApoio>> produtos() => _billing.produtos();
+
+  @override
+  Future<List<ProdutoApoio>> produtosEbook() => _billing.produtosEbook();
+
+  @override
+  Future<bool> restaurar() => _billing.restaurar();
 
   @override
   Future<ResultadoCompra> comprar(ProdutoApoio produto) =>

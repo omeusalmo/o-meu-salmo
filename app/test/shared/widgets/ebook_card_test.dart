@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:salmos_app/core/constants/copy_ebook.dart';
+import 'package:salmos_app/core/entitlements/entitlements.dart';
 import 'package:salmos_app/data/providers/ebook_provider.dart';
 import 'package:salmos_app/shared/widgets/ebook_card.dart';
 
@@ -16,18 +17,29 @@ void main() {
 
   final casos = <String, EbookCardHome Function(void Function(String))>{
     'bloqueado': (f) => EbookCardHome(
+        ebook: ebookPorId(ebookManhasId)!,
         estado: EstadoEbook.bloqueado,
         sequencia: 0,
         leuHoje: false,
         proximoDia: 1,
         onAbrir: f),
     'progresso': (f) => EbookCardHome(
+        ebook: ebookPorId(ebookManhasId)!,
         estado: EstadoEbook.progresso,
         sequencia: 3,
         leuHoje: true,
         proximoDia: 1,
         onAbrir: f),
+    'progresso14': (f) => EbookCardHome(
+        ebook: ebookPorId(ebookGratisId)!,
+        estado: EstadoEbook.progresso,
+        sequencia: 9,
+        leuHoje: true,
+        proximoDia: 1,
+        onAbrir: f,
+        onVerTodos: () {}),
     'novo': (f) => EbookCardHome(
+        ebook: ebookPorId(ebookManhasId)!,
         estado: EstadoEbook.novo,
         sequencia: 7,
         leuHoje: true,
@@ -35,12 +47,14 @@ void main() {
         celebrar: true,
         onAbrir: f),
     'liberado': (f) => EbookCardHome(
+        ebook: ebookPorId(ebookManhasId)!,
         estado: EstadoEbook.liberado,
         sequencia: 0,
         leuHoje: false,
         proximoDia: 4,
         onAbrir: f),
     'lido': (f) => EbookCardHome(
+        ebook: ebookPorId(ebookManhasId)!,
         estado: EstadoEbook.lido,
         sequencia: 0,
         leuHoje: false,
@@ -91,6 +105,6 @@ void main() {
         nome: 'bloq', escala: 1.0);
     await tester.tap(find.byType(EbookCardHome));
     await tester.pumpAndSettle();
-    expect(find.text(CopyEbook.sheetCorpo), findsOneWidget);
+    expect(find.text(CopyEbook.sheetCorpo(7)), findsOneWidget);
   });
 }

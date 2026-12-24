@@ -2,12 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/apoio/compra_service.dart';
 import '../../core/apoio/loja_apoio.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/copy_apoio.dart';
+import '../../core/constants/copy_ebook.dart';
 import '../../core/constants/copy_emocao.dart';
 import '../../core/review/review_service.dart';
 import '../../core/services/link_service.dart';
@@ -101,6 +103,10 @@ class AjustesScreen extends StatelessWidget {
 
           const _SectionHeader('Sugestões'),
           const _SugestoesSection(),
+          const SizedBox(height: AppTheme.sp5),
+
+          const _SectionHeader('E-books'),
+          _EbooksSection(criarCompra: criarCompra),
           const SizedBox(height: AppTheme.sp5),
 
           const _SectionHeader('Apoie o app'),
@@ -597,6 +603,56 @@ class _SugestoesSection extends StatelessWidget {
       },
     );
     await LinkService.instance.abrir(uri);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// E-books: biblioteca e restaurar compras
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _EbooksSection extends StatelessWidget {
+  final CompraApoio Function()? criarCompra;
+
+  const _EbooksSection({this.criarCompra});
+
+  @override
+  Widget build(BuildContext context) {
+    return _Card(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          _LinhaAcao(
+            label: CopyEbook.biblioteca,
+            onTap: () => context.push('/ebooks'),
+          ),
+          const _DivisorInterno(),
+          _LinhaAcao(
+            label: CopyEbook.restaurar,
+            apoio: CopyEbook.restaurarSub,
+            onTap: () => _restaurar(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _restaurar(BuildContext context) async {
+    final compra = (criarCompra ?? CompraApoioPlay.new)();
+    final ok = await compra.restaurar();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? CopyEbook.restaurado : CopyEbook.restauradoFalha,
+          style: AppTheme.caption14(context.colorTitle),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: context.colorSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        ),
+      ),
+    );
   }
 }
 

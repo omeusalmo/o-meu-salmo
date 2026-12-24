@@ -25,19 +25,19 @@ void main() {
     });
     test('buraco: dias cru gravado não vale (stale)', () {
       expect(sequenciaEfetiva(j7, 102), 0);
-      expect(liberaEbook(j7, 102), isFalse);
+      expect(liberaEbook(j7, 102, 7), isFalse);
     });
     test('vazia: 0', () => expect(sequenciaEfetiva(jornadaVazia, 5), 0));
     test('libera ao chegar em 7, não em 6', () {
       const seis = (ultimoDia: 99, dias: 6);
-      expect(liberaEbook(seis, 99), isFalse);
-      expect(liberaEbook(registrarDia(seis, 100), 100), isTrue);
+      expect(liberaEbook(seis, 99, 7), isFalse);
+      expect(liberaEbook(registrarDia(seis, 100), 100, 7), isTrue);
     });
     test('quebrou no dia 6: recomeça e não libera', () {
       const seis = (ultimoDia: 99, dias: 6);
       final depois = registrarDia(seis, 101);
       expect(depois.dias, 1);
-      expect(liberaEbook(depois, 101), isFalse);
+      expect(liberaEbook(depois, 101, 7), isFalse);
     });
   });
 }

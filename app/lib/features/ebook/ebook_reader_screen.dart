@@ -40,7 +40,10 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
       final ents = ref.read(entitlementsProvider.future);
       final n = ref.read(ebookProgressoProvider(widget.id).notifier);
       final prog = ref.read(ebookProgressoProvider(widget.id).future);
-      if (!(await ents).contains(widget.id)) return;
+      final e = ebookPorId(widget.id);
+      if (e == null || !(ebookAberto(e) || (await ents).contains(widget.id))) {
+        return;
+      }
       AnalyticsService.instance.logEbookOpened(widget.id, widget.origem,
           primeira: !(await prog).aberto);
       await n.marcarAberto();
@@ -50,7 +53,9 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
   /// "Continuar" abre no primeiro dia não lido; o resto, no começo.
   int _inicial(List<List<Bloco>> pags, EbookProgresso prog) {
     if (widget.origem != 'card_continuar') return 0;
-    final i = pags.indexWhere((p) => diaDa(p) == proximoDia(prog.diasLidos));
+    final total = ebookPorId(widget.id)?.totalDias ?? 7;
+    final i = pags.indexWhere(
+        (p) => diaDa(p) == proximoDia(prog.diasLidos, totalDias: total));
     return i < 0 ? 0 : i;
   }
 
@@ -66,18 +71,21 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
     final liberados = ref.watch(entitlementsProvider).valueOrNull;
     final prog = ref.watch(ebookProgressoProvider(widget.id)).valueOrNull;
     final asset = ebook?.asset;
-    final pags = asset == null
-        ? null
-        : ref.watch(ebookPaginasProvider(asset)).valueOrNull;
+    final paginas = asset == null ? null : ref.watch(ebookPaginasProvider(asset));
+    final pags = paginas?.valueOrNull;
+    // Asset que não carrega (ex.: build sem o conteúdo pago): mensagem, nunca
+    // tela vermelha.
+    final indisponivel = ebook == null || (paginas?.hasError ?? false);
 
     final Widget corpo;
-    if (ebook == null ||
-        asset == null ||
-        (liberados != null && !liberados.contains(widget.id))) {
+    if (indisponivel ||
+        (liberados != null &&
+            !ebookAberto(ebook) &&
+            !liberados.contains(widget.id))) {
       corpo = Center(
         child: Padding(
           padding: const EdgeInsets.all(AppTheme.sp6),
-          child: Text(CopyEbook.naoLiberado,
+          child: Text(indisponivel ? CopyEbook.indisponivel : CopyEbook.naoLiberado,
               textAlign: TextAlign.center,
               style: GoogleFonts.instrumentSans(
                   fontSize: 16, color: context.colorText)),

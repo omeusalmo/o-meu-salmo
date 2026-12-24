@@ -45,6 +45,7 @@ class AppConstants {
 
   // E-books (ver core/entitlements/entitlements.dart)
   static const String prefEntitlements = 'entitlements';
+  static const String prefEntitlementsMigracaoApoio = 'entitlements_migracao_apoio';
   static String prefEbookAberto(String id) => '${id}_aberto';
   static String prefEbookDiasLidos(String id) => '${id}_dias_lidos';
   /// "dia:estado" do último ebook_progress_view, para logar 1x por dia/estado.
@@ -57,7 +58,7 @@ class AppConstants {
   /// via PackageInfo exigiria uma dependência nova só para isto — então o
   /// acordo é travado por teste: test/core/app_version_test.dart falha se o
   /// pubspec for bumpado e esta constante ficar para trás.
-  static const String appVersion = '1.2.1';
+  static const String appVersion = '1.3.0';
 
   /// Site do app. As páginas de salmo existem em /salmos/{numero} e são
   /// App Links verificados: em quem tem o app, o link abre direto no salmo.

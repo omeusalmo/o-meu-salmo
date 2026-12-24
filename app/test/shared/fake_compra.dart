@@ -41,6 +41,12 @@ class FakeCompraApoio implements CompraApoio {
   Future<List<ProdutoApoio>> produtos() async => lista;
 
   @override
+  Future<List<ProdutoApoio>> produtosEbook() async => const [];
+
+  @override
+  Future<bool> restaurar() async => false;
+
+  @override
   Future<ResultadoCompra> comprar(ProdutoApoio produto) async {
     comprados.add(produto.id);
     return resultado;

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/copy_ebook.dart';
+import '../../core/entitlements/entitlements.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/providers/ebook_provider.dart';
@@ -14,9 +15,11 @@ import 'eyebrow_label.dart';
 /// fundo transparente, porque nasce dentro da folha tonal. Só o estado "novo"
 /// ganha borda de acento e um botão preenchido.
 class EbookCardHome extends StatefulWidget {
+  /// O e-book da escada que o card mostra (02 aos 7 dias, 01 aos 14).
+  final Ebook ebook;
   final EstadoEbook estado;
 
-  /// Sequência efetiva (0 a 7).
+  /// Sequência efetiva.
   final int sequencia;
   final bool leuHoje;
 
@@ -33,8 +36,12 @@ class EbookCardHome extends StatefulWidget {
   /// Chamado ao aparecer e a cada troca de estado.
   final VoidCallback? onVisto;
 
+  /// "Ver todos os e-books".
+  final VoidCallback? onVerTodos;
+
   const EbookCardHome({
     super.key,
+    required this.ebook,
     required this.estado,
     required this.sequencia,
     required this.leuHoje,
@@ -42,6 +49,7 @@ class EbookCardHome extends StatefulWidget {
     required this.onAbrir,
     this.celebrar = false,
     this.onVisto,
+    this.onVerTodos,
   });
 
   @override
@@ -73,7 +81,7 @@ class _EbookCardHomeState extends State<EbookCardHome> {
     switch (widget.estado) {
       case EstadoEbook.bloqueado:
       case EstadoEbook.progresso:
-        mostrarComoFuncionaSheet(context);
+        mostrarComoFuncionaSheet(context, widget.ebook.diasParaLiberar!);
       case EstadoEbook.novo:
         widget.onAbrir('card_novo');
       case EstadoEbook.liberado:
@@ -87,12 +95,14 @@ class _EbookCardHomeState extends State<EbookCardHome> {
   Widget build(BuildContext context) {
     final e = widget.estado;
     final novo = e == EstadoEbook.novo;
-    final seq = widget.sequencia.clamp(0, 7);
+    final meta = widget.ebook.diasParaLiberar!;
+    final titulo = widget.ebook.titulo;
+    final seq = widget.sequencia.clamp(0, meta);
 
     final corpo = switch (e) {
-      EstadoEbook.bloqueado => CopyEbook.bloqueadoCorpo,
+      EstadoEbook.bloqueado => CopyEbook.bloqueadoCorpo(meta),
       EstadoEbook.progresso =>
-        widget.leuHoje ? CopyEbook.faltam(7 - seq) : CopyEbook.faltaHoje,
+        widget.leuHoje ? CopyEbook.faltam(meta - seq) : CopyEbook.faltaHoje,
       EstadoEbook.novo => CopyEbook.novoCorpo,
       EstadoEbook.liberado => null,
       EstadoEbook.lido => CopyEbook.lidoCorpo,
@@ -104,10 +114,10 @@ class _EbookCardHomeState extends State<EbookCardHome> {
     };
     final rotulo = [
       if (novo) CopyEbook.novoSelo,
-      if (novo && widget.celebrar) CopyEbook.celebracao,
-      '${CopyEbook.eyebrow}: ${CopyEbook.titulo}',
+      if (novo && widget.celebrar) CopyEbook.celebracao(meta),
+      '${CopyEbook.eyebrow}: $titulo',
       if (e == EstadoEbook.bloqueado || e == EstadoEbook.progresso)
-        CopyEbook.contador(seq),
+        CopyEbook.contador(seq, meta),
       if (corpo != null) corpo,
       if (acao != null) acao,
       if (novo) CopyEbook.novoCta,
@@ -115,7 +125,7 @@ class _EbookCardHomeState extends State<EbookCardHome> {
 
     final animar = !MediaQuery.of(context).disableAnimations;
 
-    return Semantics(
+    final card = Semantics(
       label: rotulo,
       button: true,
       excludeSemantics: true,
@@ -148,7 +158,7 @@ class _EbookCardHomeState extends State<EbookCardHome> {
                 ],
                 if (novo && widget.celebrar) ...[
                   Text(
-                    CopyEbook.celebracao,
+                    CopyEbook.celebracao(meta),
                     style: GoogleFonts.playfairDisplay(
                       fontSize: 16,
                       fontStyle: FontStyle.italic,
@@ -158,7 +168,7 @@ class _EbookCardHomeState extends State<EbookCardHome> {
                   const SizedBox(height: AppTheme.sp1),
                 ],
                 Text(
-                  CopyEbook.titulo,
+                  titulo,
                   style: GoogleFonts.playfairDisplay(
                     fontSize: 20,
                     height: 1.3,
@@ -168,7 +178,7 @@ class _EbookCardHomeState extends State<EbookCardHome> {
                 if (e == EstadoEbook.bloqueado ||
                     e == EstadoEbook.progresso) ...[
                   const SizedBox(height: AppTheme.sp3),
-                  _Marcas(seq: seq),
+                  _Marcas(seq: seq, meta: meta),
                 ],
                 if (corpo != null) ...[
                   const SizedBox(height: AppTheme.sp2),
@@ -232,6 +242,37 @@ class _EbookCardHomeState extends State<EbookCardHome> {
         ),
       ),
     );
+    final ver = widget.onVerTodos;
+    if (ver == null) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        card,
+        Semantics(
+          link: true,
+          child: InkWell(
+            onTap: ver,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppTheme.sp1),
+                  child: Text(
+                    CopyEbook.verTodos,
+                    style: GoogleFonts.instrumentSans(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: context.colorAccentText,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -253,11 +294,12 @@ class _TalvezAnimarAltura extends StatelessWidget {
       : child;
 }
 
-/// Sete marcas e o "x de 7". Wrap: com fonte 2.0x o contador desce de linha
+/// [meta] marcas e o "x de [meta]". Wrap: com fonte 2.0x o contador desce de linha
 /// em vez de estourar.
 class _Marcas extends StatelessWidget {
   final int seq;
-  const _Marcas({required this.seq});
+  final int meta;
+  const _Marcas({required this.seq, required this.meta});
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +308,7 @@ class _Marcas extends StatelessWidget {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < meta; i++)
           Container(
             width: 10,
             height: 10,
@@ -280,7 +322,7 @@ class _Marcas extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: AppTheme.sp2),
           child: Text(
-            CopyEbook.contador(seq),
+            CopyEbook.contador(seq, meta),
             style: GoogleFonts.instrumentSans(
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -294,7 +336,7 @@ class _Marcas extends StatelessWidget {
 }
 
 /// Explicação curta de como o e-book libera.
-Future<void> mostrarComoFuncionaSheet(BuildContext context) {
+Future<void> mostrarComoFuncionaSheet(BuildContext context, int meta) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -321,7 +363,7 @@ Future<void> mostrarComoFuncionaSheet(BuildContext context) {
             ),
             const SizedBox(height: AppTheme.sp3),
             Text(
-              CopyEbook.sheetCorpo,
+              CopyEbook.sheetCorpo(meta),
               style: GoogleFonts.instrumentSans(
                   fontSize: 15, height: 1.6, color: ctx.colorText),
             ),

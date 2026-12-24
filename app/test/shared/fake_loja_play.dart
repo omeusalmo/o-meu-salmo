@@ -68,9 +68,14 @@ class FakeLojaPlay implements InAppPurchase {
     return lancamentoOk;
   }
 
+  /// Ids passados a `buyNonConsumable` (e-books).
+  final List<String> naoConsumiveis = [];
+
   @override
-  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) =>
-      buyConsumable(purchaseParam: purchaseParam);
+  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
+    naoConsumiveis.add(purchaseParam.productDetails.id);
+    return lancamentoOk;
+  }
 
   @override
   Future<void> completePurchase(PurchaseDetails purchase) async {

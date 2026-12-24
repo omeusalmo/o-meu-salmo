@@ -155,6 +155,7 @@ void main() {
       ),
     ]);
     final c = ProviderContainer(overrides: [
+      diaEspecialProvider.overrideWithValue(null), // 24/12 real não pode mudar o teste
       salmosRepositoryProvider.overrideWithValue(SalmosFixture.repo),
       salmoDoDialProvider.overrideWith(
           (_) => SalmosFixture.repo.getSalmoPorNumero(23)),

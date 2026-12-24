@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/analytics/analytics_service.dart';
+import 'core/entitlements/entitlements.dart';
 import 'core/apoio/apoio_service.dart';
 import 'core/apoio/compra_service.dart';
 import 'core/constants/app_constants.dart';
@@ -122,6 +123,12 @@ void main() async {
   // tem de contar como apoio, senão quem pagou continua vendo o pedido.
   ApoioBilling.instance.aoApoiarSemSheet =
       (produtoId) => ApoioService.instance.registrarApoio(produtoId);
+  // E-book pago (compra nova, restaurada ou apoio de R$ 9,99+) vira entitlement.
+  ApoioBilling.instance.aoLiberarEbook = (id, origem) async {
+    final agora =
+        await container.read(entitlementsProvider.notifier).liberar(id);
+    if (agora) AnalyticsService.instance.logEbookUnlocked(id, 0, origem);
+  };
   ApoioBilling.instance.iniciar();
 
   runApp(UncontrolledProviderScope(
