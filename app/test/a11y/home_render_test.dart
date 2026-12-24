@@ -80,6 +80,15 @@ void main() {
     await golden(t, 'home_dia8_apoio_claro', tamanho: const Size(390, 1200));
   });
 
+  // Espaçamento entre sentimentos, respirar e e-book; card em largura total.
+  testWidgets(
+      'home_ebook_escuro',
+      (t) => golden(t, 'home_ebook_escuro',
+          modo: ThemeMode.dark,
+          tamanho: const Size(390, 1300),
+          leu: true,
+          dias: 3));
+
   testWidgets('home_dia1_claro_fonte2x',
       (t) => golden(t, 'home_dia1_claro_fonte2x', escala: 2.0));
 }

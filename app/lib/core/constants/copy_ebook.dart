@@ -38,6 +38,11 @@ class CopyEbook {
   static const biblioteca = 'E-books';
   static const bibliotecaIntro =
       'Leituras curtas, um dia de cada vez. Ficam no seu aparelho.';
+  static const secaoSua = 'Na sua biblioteca';
+  static const secaoSuaVazia =
+      'Os e-books que você liberar ou comprar aparecem aqui.';
+  static const secaoLiberar = 'Libere com a leitura diária';
+  static const secaoLoja = 'À venda';
   static const abertoParaTodos = 'Aberto para todos.';
   static String liberaEm(int n) => 'Libera com $n dias seguidos.';
   static String progresso(int lidos, int total) => '$lidos de $total dias lidos';

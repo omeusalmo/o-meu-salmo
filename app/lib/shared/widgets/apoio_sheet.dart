@@ -8,6 +8,7 @@ import '../../core/apoio/apoio_service.dart';
 import '../../core/apoio/compra_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/copy_apoio.dart';
+import '../../core/ebooks_gate.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/services/link_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -360,7 +361,7 @@ class _ApoioSheetState extends State<ApoioSheet> {
                 onSelecionar: _selecionar,
               ),
             const SizedBox(height: AppTheme.sp3),
-            const _Nota(CopyApoio.apoioNota),
+            _Nota(CopyApoio.apoioNota(ebooksVisiveisAgora())),
             const SizedBox(height: AppTheme.sp4),
             _Acoes([
               BotaoApoio(

@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/analytics/analytics_service.dart';
 import '../../core/apoio/apoio_service.dart';
+import '../../core/ebooks_gate.dart';
 import '../../core/entitlements/entitlements.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
@@ -283,7 +284,8 @@ class _Sheet extends StatelessWidget {
           ),
           const SizedBox(height: AppTheme.sp4),
           const StaggeredEntrance(index: 5, child: _FeelingChips()),
-          const SizedBox(height: AppTheme.sp10),
+          // Três blocos, três respiros iguais (sp12): sentimentos, respirar, e-book.
+          const SizedBox(height: AppTheme.sp12),
           const StaggeredEntrance(index: 6, child: _RespirarCard()),
           const StaggeredEntrance(index: 7, child: _EbookCardSlot()),
           // Apoio: sempre o último, nunca acima do Salmo do dia.
@@ -331,6 +333,7 @@ class _EbookCardSlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(ebooksVisiveisProvider)) return const SizedBox.shrink();
     final j = ref.watch(jornadaProvider).valueOrNull;
     final liberados = ref.watch(entitlementsProvider).valueOrNull;
     // Progresso de toda a escada: quem escolhe o alvo precisa dos dois.
@@ -357,7 +360,7 @@ class _EbookCardSlot extends ConsumerWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.only(top: AppTheme.sp8),
+      padding: const EdgeInsets.only(top: AppTheme.sp12),
       child: EbookCardHome(
         estado: estado,
         sequencia: seq,

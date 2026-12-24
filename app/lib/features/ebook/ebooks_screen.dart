@@ -44,28 +44,30 @@ class EbooksScreen extends ConsumerWidget {
     final j = ref.watch(jornadaProvider).valueOrNull ?? jornadaVazia;
     final seq = sequenciaEfetiva(j, ref.watch(diaCivilProvider));
 
-    final itens = <Widget>[];
-    // Luto primeiro, depois a escada, depois os pagos.
-    final ordem = [
-      for (final e in catalogoEbooks)
-        if (ebookAberto(e)) e,
-      ...escadaEbooks,
-      for (final e in catalogoEbooks)
-        if (e.productId != null) e,
-    ];
-    var temPago = false;
-    for (final e in ordem) {
+    // Três grupos, como Kindle e Apple Books: o que já é seu, o que libera
+    // lendo e o que está à venda. Luto é aberto a todos, então já nasce na
+    // biblioteca.
+    final minha = <Widget>[], liberar = <Widget>[], venda = <Widget>[];
+    Widget item(Ebook e, bool liberado, ProdutoApoio? produto) => Padding(
+          padding: const EdgeInsets.only(bottom: AppTheme.sp3),
+          child: _ItemEbook(
+              ebook: e, liberado: liberado, sequencia: seq, produto: produto),
+        );
+    // Mais perto de liberar primeiro (7 dias antes de 14).
+    final ordenados = [...catalogoEbooks]..sort((a, b) =>
+        (a.diasParaLiberar ?? 999).compareTo(b.diasParaLiberar ?? 999));
+    for (final e in ordenados) {
       final produto = loja.where((p) => p.id == e.productId).firstOrNull;
       final liberado = ebookAberto(e) || liberados.contains(e.id);
+      final pago = e.productId != null;
       // Pago que a loja não devolveu e a pessoa não comprou: não aparece.
-      if (e.productId != null && !liberado && produto == null) continue;
-      if (e.productId != null && !liberado) temPago = true;
-      itens.add(Padding(
-        padding: const EdgeInsets.only(bottom: AppTheme.sp3),
-        child: _ItemEbook(
-            ebook: e, liberado: liberado, sequencia: seq, produto: produto),
-      ));
+      if (pago && !liberado && produto == null) continue;
+      (liberado ? minha : pago ? venda : liberar)
+          .add(item(e, liberado, produto));
     }
+    final temPago = venda.isNotEmpty;
+    // Só Luto na biblioteca: diz onde os próximos vão ficar.
+    final soLuto = minha.length == 1;
 
     return Scaffold(
       backgroundColor: context.colorBg,
@@ -96,7 +98,23 @@ class EbooksScreen extends ConsumerWidget {
                 style: GoogleFonts.instrumentSans(
                     fontSize: 15, height: 1.5, color: context.colorText)),
             const SizedBox(height: AppTheme.sp6),
-            ...itens,
+            const _Secao(CopyEbook.secaoSua),
+            ...minha,
+            if (soLuto)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppTheme.sp3),
+                child: Text(CopyEbook.secaoSuaVazia,
+                    style: GoogleFonts.instrumentSans(
+                        fontSize: 14, height: 1.5, color: context.colorMuted)),
+              ),
+            if (liberar.isNotEmpty) ...[
+              const _Secao(CopyEbook.secaoLiberar, topo: true),
+              ...liberar,
+            ],
+            if (venda.isNotEmpty) ...[
+              const _Secao(CopyEbook.secaoLoja, topo: true),
+              ...venda,
+            ],
             if (temPago)
               Padding(
                 padding: const EdgeInsets.only(top: AppTheme.sp2),
@@ -109,6 +127,25 @@ class EbooksScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Título de seção da biblioteca. Cabeçalho para leitor de tela navegar por ele.
+class _Secao extends StatelessWidget {
+  final String texto;
+  final bool topo;
+  const _Secao(this.texto, {this.topo = false});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(
+            top: topo ? AppTheme.sp6 : 0, bottom: AppTheme.sp3),
+        child: Semantics(
+          header: true,
+          child: Text(texto,
+              style: GoogleFonts.playfairDisplay(
+                  fontSize: 20, height: 1.3, color: context.colorTitle)),
+        ),
+      );
 }
 
 class _ItemEbook extends ConsumerStatefulWidget {

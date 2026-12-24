@@ -20,6 +20,7 @@ import '../../features/favoritos/favoritos_screen.dart';
 import '../../features/compositor/compositor_screen.dart';
 import '../../features/ajustes/ajustes_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../ebooks_gate.dart';
 import '../../features/ebook/ebook_reader_screen.dart';
 import '../../features/ebook/ebooks_screen.dart';
 import '../../features/respirar/respirar_screen.dart';
@@ -69,6 +70,10 @@ FutureOr<String?> _portao(BuildContext context, GoRouterState state) {
           ? null
           : '/onboarding');
 }
+
+/// Antes da data do toggle, links para e-book caem na Home.
+String? _soComEbooks(BuildContext context, GoRouterState state) =>
+    ebooksVisiveisAgora() ? null : '/';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
@@ -178,11 +183,13 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/ebooks',
       name: 'ebooks',
+      redirect: _soComEbooks,
       pageBuilder: (_, state) => _slideUp(state, const EbooksScreen()),
     ),
     GoRoute(
       path: '/ebook/:id',
       name: 'ebook',
+      redirect: _soComEbooks,
       pageBuilder: (_, state) => _slideUp(
         state,
         EbookReaderScreen(

@@ -245,7 +245,8 @@ class _EbookCardHomeState extends State<EbookCardHome> {
     final ver = widget.onVerTodos;
     if (ver == null) return card;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      // stretch: o card ocupa a largura toda da área de conteúdo.
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         card,
         Semantics(

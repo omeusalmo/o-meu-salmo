@@ -10,6 +10,7 @@ import '../../core/apoio/loja_apoio.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/copy_apoio.dart';
 import '../../core/constants/copy_ebook.dart';
+import '../../core/ebooks_gate.dart';
 import '../../core/constants/copy_emocao.dart';
 import '../../core/review/review_service.dart';
 import '../../core/services/link_service.dart';
@@ -105,9 +106,11 @@ class AjustesScreen extends StatelessWidget {
           const _SugestoesSection(),
           const SizedBox(height: AppTheme.sp5),
 
-          const _SectionHeader('E-books'),
-          _EbooksSection(criarCompra: criarCompra),
-          const SizedBox(height: AppTheme.sp5),
+          if (ebooksVisiveisAgora()) ...[
+            const _SectionHeader('E-books'),
+            _EbooksSection(criarCompra: criarCompra),
+            const SizedBox(height: AppTheme.sp5),
+          ],
 
           const _SectionHeader('Apoie o app'),
           _ApoieSection(criarCompra: criarCompra),

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:salmos_app/core/apoio/compra_service.dart';
+import 'package:salmos_app/core/constants/app_constants.dart';
 import 'package:salmos_app/core/constants/copy_ebook.dart';
 import 'package:salmos_app/features/ebook/ebooks_screen.dart';
 
@@ -29,6 +30,7 @@ void main() {
         nome: 'ebooks',
         escala: escala,
         modo: modo,
+        tamanho: const Size(360, 3000),
         overrides: [
           ...overridesPadrao(),
           compraEbookProvider.overrideWithValue(() => _Loja(loja)),
@@ -61,6 +63,64 @@ void main() {
     await abrir(t, const []);
     expect(find.textContaining('Liberar por'), findsNothing);
     expect(find.text('Salmos para o luto'), findsOneWidget);
+  });
+
+  group('seções da biblioteca', () {
+    const duas = [
+      ProdutoApoio(
+          id: 'ebook_05_noites', precoFormatado: 'R\$ 6,90', precoBruto: 6.9),
+      ProdutoApoio(
+          id: 'ebook_06_protecao', precoFormatado: 'R\$ 6,90', precoBruto: 6.9),
+    ];
+
+    late WidgetTester tt;
+    Offset topo(Finder f) => tt.getTopLeft(f);
+    bool acima(Finder a, Finder b) => topo(a).dy < topo(b).dy;
+
+    testWidgets('só Luto: biblioteca com estado vazio, depois liberar e loja',
+        (t) async {
+      tt = t;
+      await abrir(t, duas);
+      expect(find.text(CopyEbook.secaoSua), findsOneWidget);
+      expect(find.text(CopyEbook.secaoSuaVazia), findsOneWidget);
+      expect(find.text(CopyEbook.secaoLiberar), findsOneWidget);
+      expect(find.text(CopyEbook.secaoLoja), findsOneWidget);
+      expect(acima(find.text(CopyEbook.secaoSua),
+          find.text('Salmos para o luto')), isTrue);
+      expect(acima(find.text('Salmos para o luto'),
+          find.text(CopyEbook.secaoLiberar)), isTrue);
+      expect(acima(find.text(CopyEbook.secaoLiberar),
+          find.text(CopyEbook.secaoLoja)), isTrue);
+    });
+
+    testWidgets('comprado migra para a biblioteca; sem vazio; sem loja vazia',
+        (t) async {
+      tt = t;
+      SharedPreferences.setMockInitialValues({
+        AppConstants.prefEntitlements: ['ebook_05_noites', 'ebook_06_protecao'],
+      });
+      await abrir(t, duas);
+      expect(find.text(CopyEbook.secaoSuaVazia), findsNothing);
+      expect(find.text(CopyEbook.secaoLoja), findsNothing);
+      expect(find.text(CopyEbook.comprado), findsNWidgets(2));
+      expect(acima(find.text('Salmos para dormir em paz'),
+          find.text(CopyEbook.secaoLiberar)), isTrue);
+    });
+
+    testWidgets('títulos de seção são cabeçalhos para leitor de tela',
+        (t) async {
+      final h = t.ensureSemantics();
+      await abrir(t, duas);
+      for (final titulo in [
+        CopyEbook.secaoSua,
+        CopyEbook.secaoLiberar,
+        CopyEbook.secaoLoja
+      ]) {
+        expect(t.getSemantics(find.text(titulo)),
+            matchesSemantics(label: titulo, isHeader: true));
+      }
+      h.dispose();
+    });
   });
 
   for (final modo in ThemeMode.values.where((m) => m != ThemeMode.system)) {

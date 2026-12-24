@@ -167,7 +167,7 @@ void main() {
     SharedPreferences.setMockInitialValues(prefsDia8());
     ApoioService.instance = ApoioService();
     t.view.devicePixelRatio = 1.0;
-    t.view.physicalSize = const Size(390, 1400);
+    t.view.physicalSize = const Size(390, 1800);
     addTearDown(t.view.reset);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const HomeScreen()),

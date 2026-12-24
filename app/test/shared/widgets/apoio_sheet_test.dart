@@ -214,7 +214,7 @@ void main() {
       // 60 a 75 anos.
       await _abrir(tester, comPergunta: false);
 
-      final estilo = tester.widget<Text>(find.text(CopyApoio.apoioNota)).style!;
+      final estilo = tester.widget<Text>(find.text(CopyApoio.apoioNotaComEbooks)).style!;
       expect(estilo.color, AppColors.nightText);
       expect(estilo.color, isNot(AppColors.nightMuted));
       // Texto de decisão: diz o que a pessoa recebe pelo dinheiro.

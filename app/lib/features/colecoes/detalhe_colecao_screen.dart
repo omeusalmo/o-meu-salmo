@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/copy_ebook.dart';
+import '../../core/ebooks_gate.dart';
 import '../../core/entitlements/entitlements.dart';
 
 import '../../core/analytics/analytics_service.dart';
@@ -105,7 +106,7 @@ class DetalheColecaoScreen extends ConsumerWidget {
                       height: 1.5,
                     ),
                   ),
-                  if (colecao.id == 'luto') ...[
+                  if (colecao.id == 'luto' && ref.watch(ebooksVisiveisProvider)) ...[
                     const SizedBox(height: AppTheme.sp2),
                     // Discreto: texto de link, sem card, sem apoio, sem preço.
                     Semantics(

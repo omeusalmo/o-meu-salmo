@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/analytics/analytics_service.dart';
 import '../../core/apoio/apoio_service.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/ebooks_gate.dart';
 import '../../core/entitlements/entitlements.dart';
 import '../jornada.dart';
 import 'salmos_providers.dart';
@@ -24,6 +25,9 @@ class JornadaNotifier extends AsyncNotifier<Jornada> {
   /// Grava cada e-book da escada (02 aos 7 dias, 01 aos 14) quando a sequência
   /// chega lá. Gravado, e não calculado depois: quebrar a sequência não tira.
   Future<void> _talvezLiberarEbook(Jornada j, int hoje, String origem) async {
+    // Antes do toggle a contagem anda, mas nada é liberado: no primeiro dia
+    // visível a migração concede o que a sequência já merece.
+    if (!ebooksVisiveisAgora()) return;
     for (final e in escadaEbooks) {
       if (!liberaEbook(j, hoje, e.diasParaLiberar!)) continue;
       final bool agora;

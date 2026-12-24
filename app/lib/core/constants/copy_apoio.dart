@@ -27,9 +27,15 @@ class CopyApoio {
       'O app é gratuito, sem anúncios e sem cadastro, e quem faz é uma pessoa '
       'só. Se ele ajudou você, um apoio único mantém tudo gratuito para quem '
       'chegar aqui numa noite difícil.';
-  static const apoioNota =
+  static const apoioNotaSimples =
+      'Pagamento único pelo Google Play. Não libera nada novo no app.';
+  static const apoioNotaComEbooks =
       'Pagamento único pelo Google Play. Com R\$ 9,99 ou mais, você recebe '
       'também os e-books Noites e Proteção neste aparelho.';
+
+  /// Antes da data do toggle de e-books, o sheet não os menciona.
+  static String apoioNota(bool ebooks) =>
+      ebooks ? apoioNotaComEbooks : apoioNotaSimples;
   static const apoioValoresLabel = 'Valor do apoio';
 
   /// O preço vem de `ProductDetails.formattedPrice`, nunca de constante.
