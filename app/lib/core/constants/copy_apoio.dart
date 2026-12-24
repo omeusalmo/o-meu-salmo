@@ -28,7 +28,8 @@ class CopyApoio {
       'só. Se ele ajudou você, um apoio único mantém tudo gratuito para quem '
       'chegar aqui numa noite difícil.';
   static const apoioNota =
-      'Pagamento único pelo Google Play. Não libera nada novo no app.';
+      'Pagamento único pelo Google Play. Com R\$ 9,99 ou mais, você recebe '
+      'também os e-books Noites e Proteção neste aparelho.';
   static const apoioValoresLabel = 'Valor do apoio';
 
   /// O preço vem de `ProductDetails.formattedPrice`, nunca de constante.
