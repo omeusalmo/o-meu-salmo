@@ -19,3 +19,17 @@ Jornada registrarDia(Jornada atual, int hoje) {
     dias: hoje == ultimo + 1 ? atual.dias + 1 : 1,
   );
 }
+
+/// Dias seguidos que AINDA valem em [hoje]: o `dias` gravado só conta se a
+/// última leitura foi hoje ou ontem. Nunca ler `dias` cru: depois de um buraco
+/// ele continua no disco até a próxima leitura.
+int sequenciaEfetiva(Jornada j, int hoje) {
+  final ultimo = j.ultimoDia;
+  return ultimo != null && ultimo >= hoje - 1 ? j.dias : 0;
+}
+
+/// Dias seguidos que liberam o e-book grátis.
+const diasParaEbook = 7;
+
+bool liberaEbook(Jornada j, int hoje) =>
+    sequenciaEfetiva(j, hoje) >= diasParaEbook;

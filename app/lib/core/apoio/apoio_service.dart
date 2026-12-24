@@ -28,6 +28,11 @@ class ApoioService {
   bool _apoioNestaSessao = false;
   bool _cardNestaSessao = false;
 
+  /// O e-book grátis foi liberado nesta sessão. Desliga o pedido de avaliação,
+  /// o de apoio e a oferta "Enviar para alguém": dois pedidos em cima de um
+  /// agradecimento estragam o gesto.
+  bool ebookRecemLiberado = false;
+
   /// Leitura concluída esperando a volta à Home. `null` = nada a fazer.
   _EventoLeitura? _pendente;
 
@@ -94,6 +99,7 @@ class ApoioService {
     final evento = _pendente;
     if (evento == null) return Gatilho.nenhum;
     _pendente = null;
+    if (ebookRecemLiberado) return Gatilho.nenhum;
 
     final estado = await ApoioPrefs.ler();
     final contexto = ContextoGatilho(

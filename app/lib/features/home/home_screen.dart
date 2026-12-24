@@ -8,15 +8,19 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/analytics/analytics_service.dart';
 import '../../core/apoio/apoio_service.dart';
+import '../../core/entitlements/entitlements.dart';
 import '../../core/extensions/build_context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/dia_especial.dart';
+import '../../data/jornada.dart';
 import '../../data/models/salmo.dart';
+import '../../data/providers/ebook_provider.dart';
 import '../../data/providers/jornada_provider.dart';
 import '../../data/providers/onboarding_provider.dart';
 import '../../data/providers/salmos_providers.dart';
 import '../../shared/widgets/apoio_card.dart';
 import '../../shared/widgets/apoio_gatilho.dart';
+import '../../shared/widgets/ebook_card.dart';
 import '../../shared/widgets/staggered_entrance.dart';
 import '../../shared/widgets/error_state_view.dart';
 import '../../shared/widgets/tema_chip.dart';
@@ -281,6 +285,7 @@ class _Sheet extends StatelessWidget {
           const StaggeredEntrance(index: 5, child: _FeelingChips()),
           const SizedBox(height: AppTheme.sp10),
           const StaggeredEntrance(index: 6, child: _RespirarCard()),
+          const StaggeredEntrance(index: 7, child: _EbookCardSlot()),
           // Apoio: sempre o último, nunca acima do Salmo do dia.
           const _ApoioCardSlot(),
         ],
@@ -310,6 +315,47 @@ class _ApoioCardSlot extends ConsumerWidget {
       padding: const EdgeInsets.only(top: AppTheme.sp8),
       child: ApoioCardHome(
         onDispensar: () => ref.invalidate(mostrarCardApoioProvider),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Espaço do card do e-book grátis
+//
+// Mesmo padrão do apoio: nada enquanto disco não respondeu, sem reservar altura.
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _EbookCardSlot extends ConsumerWidget {
+  const _EbookCardSlot();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final j = ref.watch(jornadaProvider).valueOrNull;
+    final liberados = ref.watch(entitlementsProvider).valueOrNull;
+    final prog = ref.watch(ebookProgressoProvider(ebookGratisId)).valueOrNull;
+    if (j == null || liberados == null || prog == null) {
+      return const SizedBox.shrink();
+    }
+    final hoje = ref.watch(diaCivilProvider);
+    final seq = sequenciaEfetiva(j, hoje);
+    final estado = estadoEbook(
+      sequencia: seq,
+      liberado: liberados.contains(ebookGratisId),
+      progresso: prog,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTheme.sp8),
+      child: EbookCardHome(
+        estado: estado,
+        sequencia: seq,
+        leuHoje: j.ultimoDia == hoje,
+        proximoDia: proximoDia(prog.diasLidos),
+        celebrar: ApoioService.instance.ebookRecemLiberado,
+        onVisto: () => registrarVisaoEbook(ebookGratisId, estado, seq, hoje),
+        onAbrir: (origem) =>
+            context.push('/ebook/$ebookGratisId?origem=$origem'),
       ),
     );
   }

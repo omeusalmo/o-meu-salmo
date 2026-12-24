@@ -43,6 +43,13 @@ class AppConstants {
   static const String prefJornadaUltimoDia = 'jornada_ultimo_dia';
   static const String prefJornadaDias      = 'jornada_dias';
 
+  // E-books (ver core/entitlements/entitlements.dart)
+  static const String prefEntitlements = 'entitlements';
+  static String prefEbookAberto(String id) => '${id}_aberto';
+  static String prefEbookDiasLidos(String id) => '${id}_dias_lidos';
+  /// "dia:estado" do último ebook_progress_view, para logar 1x por dia/estado.
+  static const String prefEbookVisto = 'ebook_progress_visto';
+
   /// Versão exibida em Ajustes.
   ///
   /// Fonte única: tem de bater com `version:` do pubspec.yaml. Não dá para ler

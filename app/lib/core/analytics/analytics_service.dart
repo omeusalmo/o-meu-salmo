@@ -161,6 +161,27 @@ class AnalyticsService {
   /// Um dia entrou na Jornada (primeira leitura do Salmo do dia no dia).
   Future<void> logJornadaDia(int dias) => _log('jornada_dia', {'dias': dias});
 
+  /// Card do e-book visível na Home (1x por dia por estado).
+  Future<void> logEbookProgressView(String id, String estado, int dias) =>
+      _log('ebook_progress_view',
+          {'ebook_id': id, 'state': estado, 'streak_days': dias});
+
+  /// E-book liberado. `source`: jornada | migracao (no futuro, compra).
+  Future<void> logEbookUnlocked(String id, int dias, String origem) =>
+      _log('ebook_unlocked',
+          {'ebook_id': id, 'streak_days': dias, 'source': origem});
+
+  /// Leitor aberto. `source`: card_novo | card_continuar | card_reler | link.
+  Future<void> logEbookOpened(String id, String origem,
+          {required bool primeira}) =>
+      _log('ebook_opened',
+          {'ebook_id': id, 'source': origem, 'first_open': primeira});
+
+  /// Dia N lido até o fim, uma vez por dia do e-book.
+  Future<void> logEbookDayRead(String id, int dia, int total) =>
+      _log('ebook_day_read',
+          {'ebook_id': id, 'day': dia, 'days_read_total': total});
+
   /// Usuário favoritou ou desfavoritou um Salmo.
   Future<void> logPsalmFavorited(int numero, {required bool added}) =>
       _log('psalm_favorited', {

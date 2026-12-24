@@ -35,4 +35,19 @@ void main() {
         {'psalm_number': '23', 'seconds': '40'});
   });
 
+  test('eventos do e-book chegam como texto', () async {
+    await servico.logEbookProgressView('e1', 'progresso', 3);
+    await servico.logEbookUnlocked('e1', 7, 'jornada');
+    await servico.logEbookOpened('e1', 'card_novo', primeira: true);
+    await servico.logEbookDayRead('e1', 2, 2);
+
+    expect(ga.eventos['ebook_progress_view'],
+        {'ebook_id': 'e1', 'state': 'progresso', 'streak_days': '3'});
+    expect(ga.eventos['ebook_unlocked'],
+        {'ebook_id': 'e1', 'streak_days': '7', 'source': 'jornada'});
+    expect(ga.eventos['ebook_opened'],
+        {'ebook_id': 'e1', 'source': 'card_novo', 'first_open': 'true'});
+    expect(ga.eventos['ebook_day_read'],
+        {'ebook_id': 'e1', 'day': '2', 'days_read_total': '2'});
+  });
 }
